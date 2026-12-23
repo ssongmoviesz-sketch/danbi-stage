@@ -354,10 +354,17 @@ function getFilteredArchivePosts() {
   return list;
 }
 
+function getDefaultVisibleCount() {
+  return window.innerWidth > 640 ? 6 : 3;
+}
+
+let lastArchiveIsDesktop = window.innerWidth > 640;
+
 function renderArchive() {
   const grid = document.getElementById("perfGrid");
   const all = getFilteredArchivePosts();
-  const visible = showAllCards ? all : all.slice(0, 3);
+  const limit = getDefaultVisibleCount();
+  const visible = showAllCards ? all : all.slice(0, limit);
 
   if (!visible.length) {
     grid.innerHTML = `<div class="perf-empty">조건에 맞는 공연 기록이 없어요.</div>`;
@@ -397,7 +404,7 @@ function renderArchive() {
   });
 
   const moreWrap = document.getElementById("moreBtnWrap");
-  if (all.length <= 3) {
+  if (all.length <= limit) {
     moreWrap.style.display = "none";
   } else {
     moreWrap.style.display = "flex";
@@ -405,6 +412,14 @@ function renderArchive() {
     document.getElementById("toggleMoreIcon").style.transform = showAllCards ? "rotate(180deg)" : "rotate(0deg)";
   }
 }
+
+window.addEventListener("resize", () => {
+  const isDesktop = window.innerWidth > 640;
+  if (isDesktop !== lastArchiveIsDesktop) {
+    lastArchiveIsDesktop = isDesktop;
+    renderArchive();
+  }
+});
 
 document.querySelectorAll(".filter-pill").forEach(btn => {
   btn.addEventListener("click", () => {
