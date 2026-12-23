@@ -611,19 +611,29 @@ function statusLabel(s) {
   return "● 임시저장";
 }
 
-/* Admin-only Analytics Tracker (home visits + per-post daily & total views) */
+/* Admin-only Analytics Tracker (Supabase real-time global stats + local cache fallback) */
+const SUPABASE_URL = "https://ebjoysuktdjevqepgzlf.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QP2SBLuFrPuJre2j0owDTA_mcW7HhZ5";
 const ANALYTICS_KEY = "danbi_stage_analytics_v1";
 const VISIT_SESSION_KEY = "danbi_stage_home_counted_v1";
+let remoteAnalyticsCache = null;
+let remoteAnalyticsFetching = false;
 
 function getTodayKey() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const y = parts.find(p => p.type === "year")?.value || "2026";
+  const m = parts.find(p => p.type === "month")?.value || "01";
+  const d = parts.find(p => p.type === "day")?.value || "01";
+  return `${y}-${m}-${d}`;
 }
 
 function loadAnalytics() {
+  if (remoteAnalyticsCache) return remoteAnalyticsCache;
   try {
     const raw = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || "null");
     if (raw && typeof raw === "object") {
@@ -644,6 +654,46 @@ function saveAnalytics(data) {
   } catch {}
 }
 
+function sendRemoteView(kind, targetId = "") {
+  fetch(`${SUPABASE_URL}/rest/v1/rpc/record_site_view`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ p_kind: kind, p_target_id: targetId }),
+    keepalive: true
+  }).then(() => {
+    if (isAdmin()) refreshRemoteAnalytics(true);
+  }).catch(() => {});
+}
+
+function refreshRemoteAnalytics(force = false) {
+  if (remoteAnalyticsFetching && !force) return;
+  remoteAnalyticsFetching = true;
+  fetch(`${SUPABASE_URL}/rest/v1/rpc/get_site_analytics`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      "Content-Type": "application/json"
+    },
+    body: "{}"
+  }).then(r => (r.ok ? r.json() : null)).then(res => {
+    if (res && typeof res === "object") {
+      remoteAnalyticsCache = {
+        homeTotal: Number(res.homeTotal) || 0,
+        homeDaily: res.homeDaily && typeof res.homeDaily === "object" ? res.homeDaily : {},
+        postTotal: res.postTotal && typeof res.postTotal === "object" ? res.postTotal : {},
+        postDaily: res.postDaily && typeof res.postDaily === "object" ? res.postDaily : {}
+      };
+      saveAnalytics(remoteAnalyticsCache);
+      if (isAdmin()) renderManageViewsOnly();
+    }
+  }).catch(() => {}).finally(() => {
+    remoteAnalyticsFetching = false;
+  });
+}
+
 function recordHomeVisitOnce() {
   try {
     if (sessionStorage.getItem(VISIT_SESSION_KEY) === "1") return;
@@ -654,6 +704,7 @@ function recordHomeVisitOnce() {
   data.homeTotal += 1;
   data.homeDaily[today] = (Number(data.homeDaily[today]) || 0) + 1;
   saveAnalytics(data);
+  sendRemoteView("home", "");
 }
 
 function recordPostView(postId) {
@@ -664,6 +715,7 @@ function recordPostView(postId) {
   if (!data.postDaily[today]) data.postDaily[today] = {};
   data.postDaily[today][postId] = (Number(data.postDaily[today][postId]) || 0) + 1;
   saveAnalytics(data);
+  sendRemoteView("post", postId);
 }
 
 function getRecentDateKeys(days = 7) {
@@ -671,12 +723,31 @@ function getRecentDateKeys(days = 7) {
   for (let i = 0; i < days; i++) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Seoul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(d);
+    const y = parts.find(p => p.type === "year")?.value || "2026";
+    const m = parts.find(p => p.type === "month")?.value || "01";
+    const day = parts.find(p => p.type === "day")?.value || "01";
     keys.push(`${y}-${m}-${day}`);
   }
   return keys;
+}
+
+function renderManageViewsOnly() {
+  const analytics = loadAnalytics();
+  const todayKey = getTodayKey();
+  const todayPostViewsMap = analytics.postDaily[todayKey] || {};
+  renderAnalyticsSummary(analytics);
+  document.querySelectorAll("[data-views-post-id]").forEach(el => {
+    const pid = el.dataset.viewsPostId;
+    const t = Number(todayPostViewsMap[pid]) || 0;
+    const all = Number(analytics.postTotal[pid]) || 0;
+    el.innerHTML = `${t.toLocaleString()} / <strong>${all.toLocaleString()}</strong>`;
+  });
 }
 
 function renderAnalyticsSummary(data) {
@@ -721,6 +792,7 @@ function renderManage() {
   const todayKey = getTodayKey();
   const todayPostViewsMap = analytics.postDaily[todayKey] || {};
   renderAnalyticsSummary(analytics);
+  refreshRemoteAnalytics(false);
 
   const total = posts.length;
   const pub = posts.filter(p => p.status === "published").length;
@@ -759,7 +831,7 @@ function renderManage() {
       </td>
       <td>${p.type === "video" ? "▶ 공연 영상" : `<span class="inline-photo-badge">${PHOTO_ICON_SVG(13)}<span>현장 사진</span></span>`}</td>
       <td>${p.date}</td>
-      <td><span class="views-cell">${(Number(todayPostViewsMap[p.id]) || 0).toLocaleString()} / <strong>${(Number(analytics.postTotal[p.id]) || 0).toLocaleString()}</strong></span></td>
+      <td><span class="views-cell" data-views-post-id="${p.id}">${(Number(todayPostViewsMap[p.id]) || 0).toLocaleString()} / <strong>${(Number(analytics.postTotal[p.id]) || 0).toLocaleString()}</strong></span></td>
       <td>
         <button class="status-pill ${p.status}" data-toggle-id="${p.id}" title="클릭해서 공개 상태 전환">
           ${statusLabel(p.status)}
