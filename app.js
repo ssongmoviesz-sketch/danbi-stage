@@ -1,4 +1,8 @@
 const STORAGE_KEY = "danbi_stage_posts_v2";
+const ADMIN_SESSION_KEY = "danbi_stage_admin_v1";
+const ADMIN_ID_HASH = "b26a527916592638059ff8baaa8267f948c56710e2cf507279867093b19ed4f8";
+const ADMIN_PW_HASH = "c28b39301e7e776610caa863459bf05c4fc9890471d9c77ad061253930dc36ff";
+let pendingAdminView = null;
 
 const DEFAULT_POSTS = [
   {
@@ -172,8 +176,87 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
 }
 
+/* Admin Auth */
+function isAdmin() {
+  try {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+function updateAdminUI() {
+  const loggedIn = isAdmin();
+  document.querySelectorAll(".admin-only").forEach(el => {
+    el.hidden = !loggedIn;
+  });
+  const loginBtn = document.getElementById("adminLoginBtn");
+  if (loginBtn) loginBtn.hidden = loggedIn;
+}
+
+async function sha256Hex(text) {
+  const enc = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest("SHA-256", enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function openAdminModal(targetView = null) {
+  pendingAdminView = targetView;
+  const modal = document.getElementById("adminModal");
+  const err = document.getElementById("adminError");
+  const idInput = document.getElementById("adminId");
+  const pwInput = document.getElementById("adminPw");
+  if (err) err.hidden = true;
+  if (idInput) idInput.value = "";
+  if (pwInput) pwInput.value = "";
+  if (modal) {
+    modal.hidden = false;
+    setTimeout(() => idInput && idInput.focus(), 50);
+  }
+}
+
+function closeAdminModal() {
+  const modal = document.getElementById("adminModal");
+  if (modal) modal.hidden = true;
+  pendingAdminView = null;
+}
+
+document.getElementById("adminLoginBtn")?.addEventListener("click", () => openAdminModal("manage"));
+document.getElementById("adminLogoutBtn")?.addEventListener("click", () => {
+  try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
+  updateAdminUI();
+  navigate("archive");
+  showToast("관리자 로그아웃되었어요.");
+});
+document.getElementById("adminModalClose")?.addEventListener("click", closeAdminModal);
+document.getElementById("adminModal")?.addEventListener("click", e => {
+  if (e.target.id === "adminModal") closeAdminModal();
+});
+document.getElementById("adminLoginForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const idVal = (document.getElementById("adminId")?.value || "").trim();
+  const pwVal = document.getElementById("adminPw")?.value || "";
+  const err = document.getElementById("adminError");
+  const [idHash, pwHash] = await Promise.all([sha256Hex(idVal), sha256Hex(pwVal)]);
+  if (idHash === ADMIN_ID_HASH && pwHash === ADMIN_PW_HASH) {
+    try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (e) {}
+    updateAdminUI();
+    const go = pendingAdminView || "manage";
+    closeAdminModal();
+    navigate(go);
+    showToast("관리자로 로그인되었어요.");
+  } else {
+    if (err) err.hidden = false;
+  }
+});
+
 /* Navigation */
 function navigate(viewName, opts = {}) {
+  if ((viewName === "manage" || viewName === "create") && !isAdmin()) {
+    openAdminModal(viewName);
+    return;
+  }
+
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const target = document.getElementById(`view-${viewName}`);
   if (target) target.classList.add("active");
@@ -193,6 +276,8 @@ function navigate(viewName, opts = {}) {
 document.querySelectorAll("[data-nav]").forEach(el => {
   el.addEventListener("click", () => navigate(el.dataset.nav));
 });
+
+updateAdminUI();
 
 /* Hero Carousel */
 const heroSlides = document.querySelectorAll(".hero-slide");
