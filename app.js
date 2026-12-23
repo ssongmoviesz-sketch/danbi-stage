@@ -611,7 +611,117 @@ function statusLabel(s) {
   return "● 임시저장";
 }
 
+/* Admin-only Analytics Tracker (home visits + per-post daily & total views) */
+const ANALYTICS_KEY = "danbi_stage_analytics_v1";
+const VISIT_SESSION_KEY = "danbi_stage_home_counted_v1";
+
+function getTodayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function loadAnalytics() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      return {
+        homeTotal: Number(raw.homeTotal) || 0,
+        homeDaily: raw.homeDaily && typeof raw.homeDaily === "object" ? raw.homeDaily : {},
+        postTotal: raw.postTotal && typeof raw.postTotal === "object" ? raw.postTotal : {},
+        postDaily: raw.postDaily && typeof raw.postDaily === "object" ? raw.postDaily : {}
+      };
+    }
+  } catch {}
+  return { homeTotal: 0, homeDaily: {}, postTotal: {}, postDaily: {} };
+}
+
+function saveAnalytics(data) {
+  try {
+    localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data));
+  } catch {}
+}
+
+function recordHomeVisitOnce() {
+  try {
+    if (sessionStorage.getItem(VISIT_SESSION_KEY) === "1") return;
+    sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+  } catch {}
+  const data = loadAnalytics();
+  const today = getTodayKey();
+  data.homeTotal += 1;
+  data.homeDaily[today] = (Number(data.homeDaily[today]) || 0) + 1;
+  saveAnalytics(data);
+}
+
+function recordPostView(postId) {
+  if (!postId) return;
+  const data = loadAnalytics();
+  const today = getTodayKey();
+  data.postTotal[postId] = (Number(data.postTotal[postId]) || 0) + 1;
+  if (!data.postDaily[today]) data.postDaily[today] = {};
+  data.postDaily[today][postId] = (Number(data.postDaily[today][postId]) || 0) + 1;
+  saveAnalytics(data);
+}
+
+function getRecentDateKeys(days = 7) {
+  const keys = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    keys.push(`${y}-${m}-${day}`);
+  }
+  return keys;
+}
+
+function renderAnalyticsSummary(data) {
+  const today = getTodayKey();
+  const homeToday = Number(data.homeDaily[today]) || 0;
+  const homeTotal = Number(data.homeTotal) || 0;
+  const todayPostMap = data.postDaily[today] || {};
+  const postToday = Object.values(todayPostMap).reduce((a, b) => a + (Number(b) || 0), 0);
+  const postTotal = Object.values(data.postTotal).reduce((a, b) => a + (Number(b) || 0), 0);
+
+  const elHT = document.getElementById("statHomeToday");
+  const elHAll = document.getElementById("statHomeTotal");
+  const elPT = document.getElementById("statPostToday");
+  const elPAll = document.getElementById("statPostTotal");
+  if (elHT) elHT.textContent = homeToday.toLocaleString();
+  if (elHAll) elHAll.textContent = homeTotal.toLocaleString();
+  if (elPT) elPT.textContent = postToday.toLocaleString();
+  if (elPAll) elPAll.textContent = postTotal.toLocaleString();
+
+  const dailyBody = document.getElementById("analyticsDailyBody");
+  if (dailyBody) {
+    dailyBody.innerHTML = getRecentDateKeys(7).map(k => {
+      const h = Number(data.homeDaily[k]) || 0;
+      const pMap = data.postDaily[k] || {};
+      const pSum = Object.values(pMap).reduce((a, b) => a + (Number(b) || 0), 0);
+      return `
+        <tr>
+          <td>${k}${k === today ? " <span class=\"today-chip\">오늘</span>" : ""}</td>
+          <td>${h.toLocaleString()}회</td>
+          <td>${pSum.toLocaleString()}회</td>
+          <td><strong>${(h + pSum).toLocaleString()}회</strong></td>
+        </tr>
+      `;
+    }).join("");
+  }
+}
+
+recordHomeVisitOnce();
+
 function renderManage() {
+  const analytics = loadAnalytics();
+  const todayKey = getTodayKey();
+  const todayPostViewsMap = analytics.postDaily[todayKey] || {};
+  renderAnalyticsSummary(analytics);
+
   const total = posts.length;
   const pub = posts.filter(p => p.status === "published").length;
   const hidden = total - pub;
@@ -649,6 +759,7 @@ function renderManage() {
       </td>
       <td>${p.type === "video" ? "▶ 공연 영상" : `<span class="inline-photo-badge">${PHOTO_ICON_SVG(13)}<span>현장 사진</span></span>`}</td>
       <td>${p.date}</td>
+      <td><span class="views-cell">${(Number(todayPostViewsMap[p.id]) || 0).toLocaleString()} / <strong>${(Number(analytics.postTotal[p.id]) || 0).toLocaleString()}</strong></span></td>
       <td>
         <button class="status-pill ${p.status}" data-toggle-id="${p.id}" title="클릭해서 공개 상태 전환">
           ${statusLabel(p.status)}
@@ -1004,6 +1115,8 @@ document.addEventListener("keydown", e => {
 function openModal(id) {
   const p = posts.find(x => x.id === id);
   if (!p) return;
+  recordPostView(id);
+  if (isAdmin()) renderManage();
   const gallery = (Array.isArray(p.images) && p.images.length)
     ? p.images
     : [p.thumb || p.image || "assets/hero-slide2-clean-bg.jpg"];

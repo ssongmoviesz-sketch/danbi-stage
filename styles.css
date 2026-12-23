@@ -2159,6 +2159,70 @@ button.artist-circle:hover {
   background: linear-gradient(90deg, #e6f6ff 0%, #d0eafa 50%, #bee0f8 100%);
 }
 
+/* Admin-only Analytics Card */
+.analytics-card {
+  margin-bottom: 20px;
+}
+
+.analytics-note {
+  font-size: 12px;
+  color: #5b728a;
+  margin: 0;
+}
+
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0 24px 18px;
+}
+
+.analytics-kpi {
+  background: #f4f8fc;
+  border: 1px solid #dbe7f2;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.analytics-kpi-label {
+  font-size: 12px;
+  color: #5b728a;
+  font-weight: 600;
+}
+
+.analytics-kpi-val {
+  font-size: 22px;
+  color: #0a1523;
+  font-weight: 800;
+}
+
+.views-cell {
+  font-size: 12.5px;
+  color: #36506b;
+  white-space: nowrap;
+}
+
+.today-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dff2ff;
+  color: #165e91;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .analytics-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 16px 14px;
+  }
+}
+
 .footer-inner {
   max-width: 1320px;
   margin: 0 auto;
