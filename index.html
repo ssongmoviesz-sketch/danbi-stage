@@ -45,13 +45,16 @@
             </picture>
           </div>
 
-          <!-- Slide 2: Live in Memory (pixel-exact full Figma slide 2) -->
+          <!-- Slide 2: Live in Memory (pixel-exact full Figma slide 2, left-aligned mobile crop) -->
           <div class="hero-slide hero-slide-dark">
-            <img
-              src="assets/hero-slide2-bg.jpg"
-              alt="LIVE IN MEMORY — 무대가 끝난 뒤, 기억은 계속돼요."
-              class="hero-full-img"
-            />
+            <picture class="hero-picture">
+              <source media="(max-width: 640px)" srcset="assets/hero-slide2-mobile.jpg" />
+              <img
+                src="assets/hero-slide2-bg.jpg"
+                alt="LIVE IN MEMORY — 무대가 끝난 뒤, 기억은 계속돼요."
+                class="hero-full-img"
+              />
+            </picture>
           </div>
         </div>
 
