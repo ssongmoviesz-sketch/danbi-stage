@@ -457,7 +457,7 @@ const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-rnr-1-hq.jpg", alt: "O.S.T 아티스트 1" },
   { src: "assets/artist-rnr-3-hq.jpg", alt: "O.S.T 아티스트 2" },
   { src: "assets/artist-ost-4-hq.jpg", alt: "O.S.T 아티스트 3" },
-  { src: "assets/artist-ost-6-hq.jpg", alt: "O.S.T 아티스트 4" },
+  { src: "assets/artist-ost-6-v2.jpg", alt: "O.S.T 아티스트 4" },
   { src: "assets/artist-ost-9-hq.jpg", alt: "O.S.T 아티스트 5" },
   { src: "assets/artist-ost-10-hq.jpg", alt: "O.S.T 아티스트 6" },
   { src: "assets/artist-ost-11-hq.jpg", alt: "O.S.T 아티스트 7" },
