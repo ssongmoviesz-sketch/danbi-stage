@@ -1023,6 +1023,18 @@ img {
   border-radius: 99px;
 }
 
+.photo-icon-svg {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.inline-photo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+}
+
 .perf-play-center {
   position: absolute;
   top: 46%;

@@ -1,3 +1,5 @@
+const PHOTO_ICON_SVG = (size = 14) => `<svg class="photo-icon-svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 15-5-5-4 4-3-3-6 6"/></svg>`;
+
 const STORAGE_KEY = "danbi_stage_posts_v4";
 const ADMIN_SESSION_KEY = "danbi_stage_admin_v1";
 const ADMIN_ID_HASH = "b26a527916592638059ff8baaa8267f948c56710e2cf507279867093b19ed4f8";
@@ -368,7 +370,7 @@ function renderArchive() {
           </article>
         `;
       }
-      const badgeLabel = p.type === "video" ? "▶ 공연 영상" : "▣ 현장 사진";
+      const badgeLabel = p.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(13)}<span>현장 사진</span>`;
       const bgStyle = p.image ? "" : `style="background: linear-gradient(145deg, #163350, #0c1d30)"`;
       return `
         <article class="perf-card" data-post-id="${p.id}" ${bgStyle} aria-label="${p.title}">
@@ -378,7 +380,7 @@ function renderArchive() {
               <span class="media-pill">${badgeLabel}</span>
               ${p.meta ? `<span class="duration-pill">${p.meta}</span>` : ""}
             </div>
-            <div class="perf-play-center">${p.type === "video" ? "▶" : "▣"}</div>
+            <div class="perf-play-center">${p.type === "video" ? "▶" : PHOTO_ICON_SVG(20)}</div>
             <div class="perf-card-bottom">
               <p class="perf-date">${p.date}</p>
               <h3 class="perf-title">${p.title}</h3>
@@ -517,7 +519,7 @@ function renderManage() {
           </div>
         </div>
       </td>
-      <td>${p.type === "video" ? "▶ 공연 영상" : "▣ 현장 사진"}</td>
+      <td>${p.type === "video" ? "▶ 공연 영상" : `<span class="inline-photo-badge">${PHOTO_ICON_SVG(13)}<span>현장 사진</span></span>`}</td>
       <td>${p.date}</td>
       <td>
         <button class="status-pill ${p.status}" data-toggle-id="${p.id}" title="클릭해서 공개 상태 전환">
@@ -878,7 +880,12 @@ function openModal(id) {
     ? p.images
     : [p.thumb || p.image || "assets/hero-slide2-clean-bg.jpg"];
 
-  document.getElementById("modalBadge").textContent = `${p.type === "video" ? "공연 영상" : "현장 사진"}${p.meta ? " · " + p.meta : ""}`;
+  const badgeEl = document.getElementById("modalBadge");
+  if (p.type === "video") {
+    badgeEl.textContent = `공연 영상${p.meta ? " · " + p.meta : ""}`;
+  } else {
+    badgeEl.innerHTML = `<span class="inline-photo-badge">${PHOTO_ICON_SVG(13)}<span>현장 사진${p.meta ? " · " + p.meta : ""}</span></span>`;
+  }
   document.getElementById("modalDate").textContent = p.date;
   document.getElementById("modalTitle").textContent = p.title;
   document.getElementById("modalVenue").textContent = p.venue ? ` · ${p.venue}` : "";
