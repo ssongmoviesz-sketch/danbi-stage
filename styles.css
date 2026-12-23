@@ -155,8 +155,7 @@ img {
   width: 100%;
   overflow: hidden;
   background: linear-gradient(90deg, #e6f6ff 0%, #d0eafa 50%, #bee0f8 100%);
-  aspect-ratio: 1440 / 588;
-  max-height: 620px;
+  height: 540px;
 }
 
 .hero-slides {
@@ -186,10 +185,19 @@ img {
 }
 
 .hero-slide-dark {
-  background: var(--bg-navy);
+  background: #041326;
 }
 
-.hero-full-img {
+.hero-slide-light .hero-full-img {
+  width: 100%;
+  height: 100%;
+  max-width: 1440px;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+}
+
+.hero-slide-dark .hero-full-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1420,7 +1428,7 @@ button.artist-circle:hover {
   }
 
   .hero-carousel {
-    aspect-ratio: 1440 / 588;
+    height: 360px;
   }
 
   .artist-circle.lg { width: 200px; height: 200px; }
@@ -1447,7 +1455,7 @@ button.artist-circle:hover {
     padding: 7px 11px;
   }
   .hero-carousel {
-    aspect-ratio: 1440 / 640;
+    height: 210px;
   }
   .hero-subtitle-strong {
     font-size: 15.5px;
