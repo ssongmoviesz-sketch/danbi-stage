@@ -470,11 +470,11 @@ function renderLineup(targetId) {
 /* Dynamic 11-Artist Spotlight Carousel (center trio rotates as you swipe/drag) */
 const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-rnr-1-hq.jpg", alt: "민수", name: "민수" },
-  { src: "assets/artist-rnr-3-hq.jpg", alt: "O.S.T 아티스트 2", name: "" },
-  { src: "assets/artist-ost-4-hq.jpg", alt: "O.S.T 아티스트 3", name: "" },
-  { src: "assets/artist-ost-6-v3.jpg", alt: "O.S.T 아티스트 4", name: "" },
-  { src: "assets/artist-ost-9-hq.jpg", alt: "O.S.T 아티스트 5", name: "" },
-  { src: "assets/artist-ost-10-hq.jpg", alt: "O.S.T 아티스트 6", name: "" },
+  { src: "assets/artist-rnr-3-hq.jpg", alt: "민규", name: "민규" },
+  { src: "assets/artist-ost-4-hq.jpg", alt: "승엽", name: "승엽" },
+  { src: "assets/artist-ost-6-v3.jpg", alt: "타지", name: "타지" },
+  { src: "assets/artist-ost-9-hq.jpg", alt: "정온달", name: "정온달" },
+  { src: "assets/artist-ost-10-hq.jpg", alt: "수민", name: "수민" },
   { src: "assets/artist-ost-11-hq.jpg", alt: "O.S.T 아티스트 7", name: "" },
   { src: "assets/artist-ost-12-hq.jpg", alt: "대식", name: "대식" },
   { src: "assets/artist-ost-13-hq.jpg", alt: "윤성", name: "윤성" },
