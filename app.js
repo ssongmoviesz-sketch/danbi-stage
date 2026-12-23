@@ -132,7 +132,7 @@ const ARTISTS = [
     name: "서온",
     bio: "몽환적인 멜로디와 섬세한 보컬로 한밤의 풍경을 그려요.",
     show: "O.S.T One Stage, Together",
-    image: "assets/artist-seoon.jpg"
+    image: "assets/artist-rnr-1-hq.jpg"
   },
   {
     id: "yunhae",
@@ -141,7 +141,7 @@ const ARTISTS = [
     name: "윤해",
     bio: "일상의 장면을 담백한 가사와 어쿠스틱 기타로 풀어내요.",
     show: "가을과 겨울 사이",
-    image: "assets/artist-yunhae.jpg"
+    image: "assets/artist-rnr-2-hq.jpg"
   },
   {
     id: "woojuseon",
@@ -150,7 +150,7 @@ const ARTISTS = [
     name: "우주선",
     bio: "기타와 신시사이저를 겹쳐, 라이브에서 더 짙어지는 사운드를 만들어요.",
     show: "여름의 잔향",
-    image: "assets/artist-woojuseon.jpg"
+    image: "assets/artist-rnr-3-hq.jpg"
   }
 ];
 
