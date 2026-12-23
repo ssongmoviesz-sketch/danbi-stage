@@ -479,7 +479,8 @@ const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-ost-12-hq.jpg", alt: "대식", name: "대식" },
   { src: "assets/artist-ost-13-hq.jpg", alt: "윤성", name: "윤성" },
   { src: "assets/artist-ost-14-hq.jpg", alt: "은정", name: "은정" },
-  { src: "assets/artist-rnr-2-hq.jpg", alt: "동건", name: "동건" }
+  { src: "assets/artist-rnr-2-hq.jpg", alt: "동건", name: "동건" },
+  { src: "assets/artist-seungju-v1.jpg", alt: "승주", name: "승주" }
 ];
 
 const artistsStage = document.getElementById("artistsStage");
