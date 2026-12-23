@@ -475,7 +475,7 @@ const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-ost-6-v3.jpg", alt: "타지", name: "타지" },
   { src: "assets/artist-ost-9-hq.jpg", alt: "정온달", name: "정온달" },
   { src: "assets/artist-ost-10-hq.jpg", alt: "수민", name: "수민" },
-  { src: "assets/artist-ost-11-hq.jpg", alt: "O.S.T 아티스트 7", name: "" },
+  { src: "assets/artist-ost-11-hq.jpg", alt: "수환", name: "수환" },
   { src: "assets/artist-ost-12-hq.jpg", alt: "대식", name: "대식" },
   { src: "assets/artist-ost-13-hq.jpg", alt: "윤성", name: "윤성" },
   { src: "assets/artist-ost-14-hq.jpg", alt: "은정", name: "은정" },
