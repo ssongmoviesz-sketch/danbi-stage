@@ -469,17 +469,17 @@ function renderLineup(targetId) {
 
 /* Dynamic 11-Artist Spotlight Carousel (center trio rotates as you swipe/drag) */
 const STAGE_ARTIST_PHOTOS = [
-  { src: "assets/artist-rnr-1-hq.jpg", alt: "O.S.T 아티스트 1" },
-  { src: "assets/artist-rnr-3-hq.jpg", alt: "O.S.T 아티스트 2" },
-  { src: "assets/artist-ost-4-hq.jpg", alt: "O.S.T 아티스트 3" },
-  { src: "assets/artist-ost-6-v3.jpg", alt: "O.S.T 아티스트 4" },
-  { src: "assets/artist-ost-9-hq.jpg", alt: "O.S.T 아티스트 5" },
-  { src: "assets/artist-ost-10-hq.jpg", alt: "O.S.T 아티스트 6" },
-  { src: "assets/artist-ost-11-hq.jpg", alt: "O.S.T 아티스트 7" },
-  { src: "assets/artist-ost-12-hq.jpg", alt: "O.S.T 아티스트 8" },
-  { src: "assets/artist-ost-13-hq.jpg", alt: "O.S.T 아티스트 9" },
-  { src: "assets/artist-ost-14-hq.jpg", alt: "O.S.T 아티스트 10" },
-  { src: "assets/artist-rnr-2-hq.jpg", alt: "O.S.T 아티스트 11" }
+  { src: "assets/artist-rnr-1-hq.jpg", alt: "민수", name: "민수" },
+  { src: "assets/artist-rnr-3-hq.jpg", alt: "O.S.T 아티스트 2", name: "" },
+  { src: "assets/artist-ost-4-hq.jpg", alt: "O.S.T 아티스트 3", name: "" },
+  { src: "assets/artist-ost-6-v3.jpg", alt: "O.S.T 아티스트 4", name: "" },
+  { src: "assets/artist-ost-9-hq.jpg", alt: "O.S.T 아티스트 5", name: "" },
+  { src: "assets/artist-ost-10-hq.jpg", alt: "O.S.T 아티스트 6", name: "" },
+  { src: "assets/artist-ost-11-hq.jpg", alt: "O.S.T 아티스트 7", name: "" },
+  { src: "assets/artist-ost-12-hq.jpg", alt: "대식", name: "대식" },
+  { src: "assets/artist-ost-13-hq.jpg", alt: "윤성", name: "윤성" },
+  { src: "assets/artist-ost-14-hq.jpg", alt: "은정", name: "은정" },
+  { src: "assets/artist-rnr-2-hq.jpg", alt: "동건", name: "동건" }
 ];
 
 const artistsStage = document.getElementById("artistsStage");
@@ -495,7 +495,10 @@ function initArtistsCarousel() {
   if (!artistsStage) return;
   artistsStage.innerHTML = STAGE_ARTIST_PHOTOS.map((a, i) => `
     <button type="button" class="artist-spot-card" data-spot-idx="${i}" aria-label="${a.alt} 가운데로 보기">
-      <img src="${a.src}" alt="${a.alt}" draggable="false" />
+      <div class="artist-spot-img-wrap">
+        <img src="${a.src}" alt="${a.alt}" draggable="false" />
+      </div>
+      ${a.name ? `<span class="artist-spot-name">${a.name}</span>` : ""}
     </button>
   `).join("");
 
