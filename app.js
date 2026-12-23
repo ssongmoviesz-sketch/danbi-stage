@@ -1,4 +1,4 @@
-const STORAGE_KEY = "danbi_stage_posts_v3";
+const STORAGE_KEY = "danbi_stage_posts_v4";
 const ADMIN_SESSION_KEY = "danbi_stage_admin_v1";
 const ADMIN_ID_HASH = "b26a527916592638059ff8baaa8267f948c56710e2cf507279867093b19ed4f8";
 const ADMIN_PW_HASH = "c28b39301e7e776610caa863459bf05c4fc9890471d9c77ad061253930dc36ff";
@@ -33,7 +33,11 @@ const DEFAULT_POSTS = [
       "assets/thumb-perf-autumn-winter.jpg",
       "assets/thumb-perf-blue-night.jpg",
       "assets/thumb-perf-summer-echo.jpg",
-      "assets/artist-yunhae.jpg"
+      "assets/artist-yunhae.jpg",
+      "assets/artist-seoon.jpg",
+      "assets/artist-woojuseon.jpg",
+      "assets/artist-extra1.jpg",
+      "assets/artist-extra2.jpg"
     ],
     preRenderedCard: true,
     desc: "따뜻한 어쿠스틱 기타 선율과 담백한 목소리로 채워진 계절 전환기 어쿠스틱 세션 현장 사진 모음입니다."
@@ -563,6 +567,16 @@ document.getElementById("manageStatusFilter").addEventListener("change", renderM
 document.getElementById("manageSearch").addEventListener("input", renderManage);
 
 /* Create / Edit Form */
+let dragSrcIdx = null;
+
+function moveUploadedImage(fromIdx, toIdx) {
+  if (fromIdx === toIdx || toIdx < 0 || toIdx >= uploadedImages.length) return;
+  const [item] = uploadedImages.splice(fromIdx, 1);
+  uploadedImages.splice(toIdx, 0, item);
+  renderUploadGallery();
+  syncAutoMeta();
+}
+
 function renderUploadGallery() {
   const grid = document.getElementById("uploadGalleryGrid");
   const header = document.getElementById("uploadMultiHeader");
@@ -581,21 +595,62 @@ function renderUploadGallery() {
   dropzoneEl.hidden = true;
   header.hidden = false;
   grid.hidden = false;
-  count.textContent = `${uploadedImages.length}장 선택됨 (첫 번째가 대표 사진)`;
+  count.textContent = `${uploadedImages.length}장 (드래그 또는 ‹ › 로 순서 변경 · 1번이 대표)`;
   grid.innerHTML = uploadedImages.map((src, idx) => `
-    <div class="upload-thumb-item">
+    <div class="upload-thumb-item" draggable="true" data-idx="${idx}">
       <img src="${src}" alt="업로드 사진 ${idx + 1}" />
-      ${idx === 0 ? `<span class="upload-cover-tag">대표</span>` : ""}
+      ${idx === 0 ? `<span class="upload-cover-tag">대표</span>` : `<span class="upload-order-tag">${idx + 1}</span>`}
       <button type="button" class="upload-remove-btn" data-remove-idx="${idx}" aria-label="사진 삭제">×</button>
+      <div class="upload-move-bar">
+        <button type="button" class="upload-move-btn" data-move-from="${idx}" data-move-to="${idx - 1}" ${idx === 0 ? "disabled" : ""} aria-label="앞으로 이동">‹</button>
+        <button type="button" class="upload-move-btn" data-move-from="${idx}" data-move-to="${idx + 1}" ${idx === uploadedImages.length - 1 ? "disabled" : ""} aria-label="뒤로 이동">›</button>
+      </div>
     </div>
   `).join("");
 
   grid.querySelectorAll("[data-remove-idx]").forEach(btn => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
       const idx = Number(btn.dataset.removeIdx);
       uploadedImages.splice(idx, 1);
       renderUploadGallery();
       syncAutoMeta();
+    });
+  });
+
+  grid.querySelectorAll("[data-move-from]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      moveUploadedImage(Number(btn.dataset.moveFrom), Number(btn.dataset.moveTo));
+    });
+  });
+
+  grid.querySelectorAll(".upload-thumb-item").forEach(tile => {
+    tile.addEventListener("dragstart", e => {
+      dragSrcIdx = Number(tile.dataset.idx);
+      tile.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    tile.addEventListener("dragend", () => {
+      tile.classList.remove("dragging");
+      grid.querySelectorAll(".upload-thumb-item").forEach(el => el.classList.remove("drag-over"));
+    });
+    tile.addEventListener("dragover", e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      tile.classList.add("drag-over");
+    });
+    tile.addEventListener("dragleave", () => {
+      tile.classList.remove("drag-over");
+    });
+    tile.addEventListener("drop", e => {
+      e.preventDefault();
+      tile.classList.remove("drag-over");
+      const toIdx = Number(tile.dataset.idx);
+      if (dragSrcIdx !== null && dragSrcIdx !== toIdx) {
+        moveUploadedImage(dragSrcIdx, toIdx);
+      }
+      dragSrcIdx = null;
     });
   });
 }
@@ -829,26 +884,23 @@ function openModal(id) {
   document.getElementById("modalVenue").textContent = p.venue ? ` · ${p.venue}` : "";
   document.getElementById("modalDesc").textContent = p.desc || "DANBI와 함께 만든 공연 기록입니다.";
 
-  const featured = document.getElementById("editorialFeatured");
-  featured.innerHTML = `
-    <button type="button" class="editorial-tile tile-hero" data-lb-idx="0" aria-label="사진 1 크게 보기">
-      <img src="${gallery[0]}" alt="${p.title} 대표 사진" />
-    </button>
-  `;
+  const wall = document.getElementById("editorialCollage");
+  // Split into staggered horizontal brick rows (3 rows when 5+ photos, otherwise 1-2 balanced rows)
+  const rowCount = gallery.length >= 6 ? 3 : gallery.length >= 3 ? 2 : 1;
+  const rows = Array.from({ length: rowCount }, () => []);
+  gallery.forEach((src, idx) => {
+    rows[idx % rowCount].push({ src, idx });
+  });
 
-  const collage = document.getElementById("editorialCollage");
-  const rest = gallery.slice(1);
-  if (rest.length) {
-    collage.hidden = false;
-    collage.innerHTML = rest.map((src, i) => `
-      <button type="button" class="editorial-tile ${COLLAGE_VARIANTS[i % COLLAGE_VARIANTS.length]}" data-lb-idx="${i + 1}" aria-label="사진 ${i + 2} 크게 보기">
-        <img src="${src}" alt="${p.title} 사진 ${i + 2}" />
-      </button>
-    `).join("");
-  } else {
-    collage.hidden = true;
-    collage.innerHTML = "";
-  }
+  wall.innerHTML = rows.map((items, rIdx) => `
+    <div class="filmwall-row ${rIdx % 2 === 1 ? "offset" : ""}">
+      ${items.map(item => `
+        <button type="button" class="filmwall-tile" data-lb-idx="${item.idx}" aria-label="사진 ${item.idx + 1} 크게 보기">
+          <img src="${item.src}" alt="${p.title} 사진 ${item.idx + 1}" />
+        </button>
+      `).join("")}
+    </div>
+  `).join("");
 
   detailModal.querySelectorAll("[data-lb-idx]").forEach(btn => {
     btn.addEventListener("click", () => openLightbox(gallery, Number(btn.dataset.lbIdx)));

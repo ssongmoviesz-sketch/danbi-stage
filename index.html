@@ -428,25 +428,25 @@
     </div>
   </footer>
 
-  <!-- Detail Modal (Editorial Asymmetrical Collage Gallery) -->
+  <!-- Detail Modal (Staggered Rounded Brick Film-Wall Gallery) -->
   <div class="modal-backdrop" id="detailModal" hidden>
-    <div class="modal-card modal-editorial" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card modal-editorial modal-filmwall" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <button class="modal-close editorial-close" id="modalClose" aria-label="닫기">×</button>
-      <div class="editorial-scroll">
-        <div class="editorial-hero">
-          <div class="editorial-intro">
-            <p class="editorial-eyebrow" id="modalBadge"></p>
-            <h3 class="editorial-title" id="modalTitle"></h3>
-            <div class="editorial-accent-line" aria-hidden="true"></div>
-            <p class="editorial-meta">
-              <span id="modalDate"></span>
-              <span id="modalVenue"></span>
-            </p>
-            <p class="editorial-desc" id="modalDesc"></p>
-          </div>
-          <div class="editorial-featured-slot" id="editorialFeatured"></div>
+      <div class="filmwall-scroll">
+        <div class="filmwall-head">
+          <p class="editorial-eyebrow" id="modalBadge"></p>
+          <h3 class="editorial-title filmwall-title" id="modalTitle"></h3>
+          <p class="editorial-meta">
+            <span id="modalDate"></span>
+            <span id="modalVenue"></span>
+          </p>
+          <p class="editorial-desc filmwall-desc" id="modalDesc"></p>
         </div>
-        <div class="editorial-collage" id="editorialCollage"></div>
+        <div class="filmwall-wrap">
+          <div class="filmwall-fade left" aria-hidden="true"></div>
+          <div class="filmwall-fade right" aria-hidden="true"></div>
+          <div class="filmwall-rows" id="editorialCollage"></div>
+        </div>
       </div>
     </div>
   </div>
