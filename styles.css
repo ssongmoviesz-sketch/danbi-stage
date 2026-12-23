@@ -362,7 +362,7 @@ img {
 .filmwall-wrap {
   position: relative;
   overflow-x: auto;
-  padding: 4px 28px 12px;
+  padding: 4px 64px 12px;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -389,18 +389,20 @@ img {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  align-items: center;
+  align-items: flex-start;
+  width: max-content;
+  margin: 0 auto;
 }
 
 .filmwall-row {
   display: flex;
   gap: 14px;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: nowrap;
 }
 
 .filmwall-row.offset {
-  transform: translateX(46px);
+  padding-left: 46px;
 }
 
 .filmwall-tile {
@@ -438,7 +440,7 @@ img {
     padding: 0 20px 20px;
   }
   .filmwall-wrap {
-    padding: 4px 16px 8px;
+    padding: 4px 30px 8px;
   }
   .filmwall-fade {
     width: 28px;
@@ -451,7 +453,7 @@ img {
     justify-content: flex-start;
   }
   .filmwall-row.offset {
-    transform: translateX(28px);
+    padding-left: 28px;
   }
   .filmwall-tile {
     flex: 0 0 132px;
