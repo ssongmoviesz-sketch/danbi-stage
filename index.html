@@ -321,15 +321,19 @@
               <p class="field-hint">공연 영상이나 사진을 첨부하세요.</p>
 
               <label class="upload-dropzone" id="uploadDropzone">
-                <input type="file" id="inputFile" accept="image/*,video/*" hidden />
+                <input type="file" id="inputFile" accept="image/*,video/*" multiple hidden />
                 <div id="uploadPlaceholder">
                   <div class="upload-icon">⬆</div>
-                  <p class="upload-title">여기에 파일을 끌어다 놓으세요</p>
-                  <p class="upload-sub">사진 JPG·PNG / 영상 MP4·MOV</p>
+                  <p class="upload-title">여기에 파일들을 끌어다 놓으세요</p>
+                  <p class="upload-sub">사진 여러 장 한꺼번에 선택 가능 (JPG·PNG)</p>
                   <span class="btn-outline-sm">파일 선택</span>
                 </div>
-                <img id="uploadPreviewImg" class="upload-preview-img" alt="미리보기" hidden />
               </label>
+              <div class="upload-multi-header" id="uploadMultiHeader" hidden>
+                <span id="uploadMultiCount">0장 선택됨</span>
+                <button type="button" class="btn-add-more" id="btnAddMorePhotos">+ 사진 추가</button>
+              </div>
+              <div class="upload-gallery-grid" id="uploadGalleryGrid" hidden></div>
             </div>
           </div>
 
@@ -424,21 +428,38 @@
     </div>
   </footer>
 
-  <!-- Detail Modal -->
+  <!-- Detail Modal (Editorial Asymmetrical Collage Gallery) -->
   <div class="modal-backdrop" id="detailModal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <button class="modal-close" id="modalClose" aria-label="닫기">×</button>
-      <div class="modal-media">
-        <img id="modalImage" src="" alt="" />
-        <span class="modal-badge" id="modalBadge"></span>
-      </div>
-      <div class="modal-body">
-        <p class="modal-date" id="modalDate"></p>
-        <h3 class="modal-title" id="modalTitle"></h3>
-        <p class="modal-venue" id="modalVenue"></p>
-        <p class="modal-desc" id="modalDesc"></p>
+    <div class="modal-card modal-editorial" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close editorial-close" id="modalClose" aria-label="닫기">×</button>
+      <div class="editorial-scroll">
+        <div class="editorial-hero">
+          <div class="editorial-intro">
+            <p class="editorial-eyebrow" id="modalBadge"></p>
+            <h3 class="editorial-title" id="modalTitle"></h3>
+            <div class="editorial-accent-line" aria-hidden="true"></div>
+            <p class="editorial-meta">
+              <span id="modalDate"></span>
+              <span id="modalVenue"></span>
+            </p>
+            <p class="editorial-desc" id="modalDesc"></p>
+          </div>
+          <div class="editorial-featured-slot" id="editorialFeatured"></div>
+        </div>
+        <div class="editorial-collage" id="editorialCollage"></div>
       </div>
     </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox-backdrop" id="lightboxModal" hidden>
+    <button class="lightbox-close" id="lightboxClose" aria-label="닫기">×</button>
+    <button class="lightbox-nav prev" id="lightboxPrev" aria-label="이전 사진">‹</button>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="확대 사진" />
+      <p class="lightbox-counter" id="lightboxCounter">1 / 1</p>
+    </div>
+    <button class="lightbox-nav next" id="lightboxNext" aria-label="다음 사진">›</button>
   </div>
 
   <!-- Admin Login Modal -->

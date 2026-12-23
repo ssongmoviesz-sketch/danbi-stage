@@ -1,4 +1,4 @@
-const STORAGE_KEY = "danbi_stage_posts_v2";
+const STORAGE_KEY = "danbi_stage_posts_v3";
 const ADMIN_SESSION_KEY = "danbi_stage_admin_v1";
 const ADMIN_ID_HASH = "b26a527916592638059ff8baaa8267f948c56710e2cf507279867093b19ed4f8";
 const ADMIN_PW_HASH = "c28b39301e7e776610caa863459bf05c4fc9890471d9c77ad061253930dc36ff";
@@ -28,6 +28,13 @@ const DEFAULT_POSTS = [
     status: "published",
     image: "assets/perf-autumn-winter.jpg",
     thumb: "assets/thumb-perf-autumn-winter.jpg",
+    images: [
+      "assets/hero-slide2-clean-bg.jpg",
+      "assets/thumb-perf-autumn-winter.jpg",
+      "assets/thumb-perf-blue-night.jpg",
+      "assets/thumb-perf-summer-echo.jpg",
+      "assets/artist-yunhae.jpg"
+    ],
     preRenderedCard: true,
     desc: "따뜻한 어쿠스틱 기타 선율과 담백한 목소리로 채워진 계절 전환기 어쿠스틱 세션 현장 사진 모음입니다."
   },
@@ -147,7 +154,9 @@ let currentSearch = "";
 let currentSort = "latest";
 let showAllCards = false;
 let editingId = null;
-let uploadedDataUrl = "";
+let uploadedImages = [];
+let lightboxImages = [];
+let lightboxIndex = 0;
 let slideIndex = 0;
 let slideTimer = null;
 
@@ -554,14 +563,58 @@ document.getElementById("manageStatusFilter").addEventListener("change", renderM
 document.getElementById("manageSearch").addEventListener("input", renderManage);
 
 /* Create / Edit Form */
+function renderUploadGallery() {
+  const grid = document.getElementById("uploadGalleryGrid");
+  const header = document.getElementById("uploadMultiHeader");
+  const count = document.getElementById("uploadMultiCount");
+  const dropzoneEl = document.getElementById("uploadDropzone");
+  if (!grid || !header || !count || !dropzoneEl) return;
+
+  if (!uploadedImages.length) {
+    grid.hidden = true;
+    header.hidden = true;
+    dropzoneEl.hidden = false;
+    grid.innerHTML = "";
+    return;
+  }
+
+  dropzoneEl.hidden = true;
+  header.hidden = false;
+  grid.hidden = false;
+  count.textContent = `${uploadedImages.length}장 선택됨 (첫 번째가 대표 사진)`;
+  grid.innerHTML = uploadedImages.map((src, idx) => `
+    <div class="upload-thumb-item">
+      <img src="${src}" alt="업로드 사진 ${idx + 1}" />
+      ${idx === 0 ? `<span class="upload-cover-tag">대표</span>` : ""}
+      <button type="button" class="upload-remove-btn" data-remove-idx="${idx}" aria-label="사진 삭제">×</button>
+    </div>
+  `).join("");
+
+  grid.querySelectorAll("[data-remove-idx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.removeIdx);
+      uploadedImages.splice(idx, 1);
+      renderUploadGallery();
+      syncAutoMeta();
+    });
+  });
+}
+
+function syncAutoMeta() {
+  const typeEl = document.getElementById("inputType");
+  const metaEl = document.getElementById("inputMeta");
+  if (typeEl?.value === "photo" && uploadedImages.length > 0 && metaEl) {
+    metaEl.value = `${uploadedImages.length}장`;
+  }
+}
+
 function resetForm() {
   editingId = null;
-  uploadedDataUrl = "";
+  uploadedImages = [];
   document.getElementById("formEyebrow").innerHTML = "STUDIO &nbsp;/&nbsp; NEW POST";
   document.getElementById("formTitle").textContent = "새 게시물";
   document.getElementById("postForm").reset();
-  document.getElementById("uploadPreviewImg").hidden = true;
-  document.getElementById("uploadPlaceholder").hidden = false;
+  renderUploadGallery();
   setRadio("published");
 }
 
@@ -569,7 +622,13 @@ function startEdit(id) {
   const p = posts.find(x => x.id === id);
   if (!p) return;
   editingId = id;
-  uploadedDataUrl = p.image || "";
+  if (Array.isArray(p.images) && p.images.length) {
+    uploadedImages = [...p.images];
+  } else if (p.image) {
+    uploadedImages = [p.image];
+  } else {
+    uploadedImages = [];
+  }
   document.getElementById("formEyebrow").innerHTML = "STUDIO &nbsp;/&nbsp; EDIT POST";
   document.getElementById("formTitle").textContent = "게시물 수정";
   document.getElementById("inputTitle").value = p.title;
@@ -579,15 +638,7 @@ function startEdit(id) {
   document.getElementById("inputMeta").value = p.meta || "";
   document.getElementById("inputDesc").value = p.desc || "";
   setRadio(p.status === "private" ? "private" : "published");
-  if (p.image) {
-    const img = document.getElementById("uploadPreviewImg");
-    img.src = p.image;
-    img.hidden = false;
-    document.getElementById("uploadPlaceholder").hidden = true;
-  } else {
-    document.getElementById("uploadPreviewImg").hidden = true;
-    document.getElementById("uploadPlaceholder").hidden = false;
-  }
+  renderUploadGallery();
   navigate("create", { keepEdit: true });
 }
 
@@ -605,24 +656,56 @@ document.querySelectorAll(".radio-card").forEach(card => {
 
 const inputFile = document.getElementById("inputFile");
 const dropzone = document.getElementById("uploadDropzone");
+document.getElementById("btnAddMorePhotos")?.addEventListener("click", () => inputFile.click());
 
-function handleFile(file) {
-  if (!file || !file.type.startsWith("image/")) {
-    showToast("사진 파일은 미리보기로 바로 들어가요!");
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = ev => {
-    uploadedDataUrl = ev.target.result;
-    const img = document.getElementById("uploadPreviewImg");
-    img.src = uploadedDataUrl;
-    img.hidden = false;
-    document.getElementById("uploadPlaceholder").hidden = true;
-  };
-  reader.readAsDataURL(file);
+function compressImageFile(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 920;
+        let w = img.width;
+        let h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w >= h) {
+            h = Math.round(h * (MAX / w));
+            w = MAX;
+          } else {
+            w = Math.round(w * (MAX / h));
+            h = MAX;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = () => resolve(ev.target.result);
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
-inputFile.addEventListener("change", e => handleFile(e.target.files[0]));
+async function handleFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
+  if (!files.length) {
+    showToast("사진 파일(JPG·PNG)을 선택해 주세요.");
+    return;
+  }
+  for (const file of files) {
+    const dataUrl = await compressImageFile(file);
+    uploadedImages.push(dataUrl);
+  }
+  inputFile.value = "";
+  renderUploadGallery();
+  syncAutoMeta();
+  showToast(`${files.length}장을 추가했어요!`);
+}
+
+inputFile.addEventListener("change", e => handleFiles(e.target.files));
 dropzone.addEventListener("dragover", e => {
   e.preventDefault();
   dropzone.classList.add("dragover");
@@ -631,7 +714,7 @@ dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover
 dropzone.addEventListener("drop", e => {
   e.preventDefault();
   dropzone.classList.remove("dragover");
-  handleFile(e.dataTransfer.files[0]);
+  handleFiles(e.dataTransfer.files);
 });
 
 function submitPost(statusOverride) {
@@ -644,19 +727,24 @@ function submitPost(statusOverride) {
   const date = dateRaw.replaceAll("-", ".");
   const venue = document.getElementById("inputVenue").value.trim();
   const type = document.getElementById("inputType").value;
-  const meta = document.getElementById("inputMeta").value.trim();
+  let meta = document.getElementById("inputMeta").value.trim();
+  if (type === "photo" && !meta && uploadedImages.length > 0) {
+    meta = `${uploadedImages.length}장`;
+  }
   const desc = document.getElementById("inputDesc").value.trim();
   const checkedRadio = document.querySelector('input[name="status"]:checked');
   const status = statusOverride || (checkedRadio ? checkedRadio.value : "published");
+  const cover = uploadedImages[0] || "";
 
   if (editingId) {
     const target = posts.find(p => p.id === editingId);
     if (target) {
       Object.assign(target, {
         title, date, venue, type, meta, desc, status,
-        image: uploadedDataUrl || target.image,
-        thumb: uploadedDataUrl || target.thumb,
-        preRenderedCard: uploadedDataUrl ? false : target.preRenderedCard
+        images: [...uploadedImages],
+        image: cover || target.image,
+        thumb: cover || target.thumb,
+        preRenderedCard: cover ? false : target.preRenderedCard
       });
     }
     showToast("게시물을 수정했어요.");
@@ -664,8 +752,9 @@ function submitPost(statusOverride) {
     posts.unshift({
       id: "p_" + Date.now(),
       title, date, venue, type, meta, desc, status,
-      image: uploadedDataUrl,
-      thumb: uploadedDataUrl,
+      images: [...uploadedImages],
+      image: cover,
+      thumb: cover,
       preRenderedCard: false
     });
     showToast(status === "draft" ? "임시저장했어요." : "새 게시물을 올렸어요!");
@@ -684,17 +773,87 @@ document.getElementById("saveDraftBtn").addEventListener("click", () => {
   submitPost("draft");
 });
 
-/* Modal */
+/* Editorial Collage Modal & Lightbox */
 const detailModal = document.getElementById("detailModal");
+const lightboxModal = document.getElementById("lightboxModal");
+const COLLAGE_VARIANTS = ["tile-sm", "tile-md", "tile-lg", "tile-tall", "tile-wide", "tile-sm-alt"];
+
+function openLightbox(images, index) {
+  lightboxImages = images;
+  lightboxIndex = (index + images.length) % images.length;
+  updateLightbox();
+  lightboxModal.hidden = false;
+}
+
+function updateLightbox() {
+  const img = document.getElementById("lightboxImg");
+  const counter = document.getElementById("lightboxCounter");
+  if (img) img.src = lightboxImages[lightboxIndex] || "";
+  if (counter) counter.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+  document.getElementById("lightboxPrev").hidden = lightboxImages.length < 2;
+  document.getElementById("lightboxNext").hidden = lightboxImages.length < 2;
+}
+
+document.getElementById("lightboxClose")?.addEventListener("click", () => lightboxModal.hidden = true);
+document.getElementById("lightboxPrev")?.addEventListener("click", () => {
+  lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+  updateLightbox();
+});
+document.getElementById("lightboxNext")?.addEventListener("click", () => {
+  lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
+  updateLightbox();
+});
+lightboxModal?.addEventListener("click", e => {
+  if (e.target === lightboxModal) lightboxModal.hidden = true;
+});
+document.addEventListener("keydown", e => {
+  if (!lightboxModal.hidden) {
+    if (e.key === "Escape") lightboxModal.hidden = true;
+    if (e.key === "ArrowLeft") document.getElementById("lightboxPrev").click();
+    if (e.key === "ArrowRight") document.getElementById("lightboxNext").click();
+  } else if (!detailModal.hidden && e.key === "Escape") {
+    detailModal.hidden = true;
+  }
+});
+
 function openModal(id) {
   const p = posts.find(x => x.id === id);
   if (!p) return;
-  document.getElementById("modalImage").src = p.image || "assets/hero-slide2-bg.jpg";
+  const gallery = (Array.isArray(p.images) && p.images.length)
+    ? p.images
+    : [p.thumb || p.image || "assets/hero-slide2-clean-bg.jpg"];
+
   document.getElementById("modalBadge").textContent = `${p.type === "video" ? "공연 영상" : "현장 사진"}${p.meta ? " · " + p.meta : ""}`;
   document.getElementById("modalDate").textContent = p.date;
   document.getElementById("modalTitle").textContent = p.title;
-  document.getElementById("modalVenue").textContent = p.venue ? `📍 ${p.venue}` : "";
+  document.getElementById("modalVenue").textContent = p.venue ? ` · ${p.venue}` : "";
   document.getElementById("modalDesc").textContent = p.desc || "DANBI와 함께 만든 공연 기록입니다.";
+
+  const featured = document.getElementById("editorialFeatured");
+  featured.innerHTML = `
+    <button type="button" class="editorial-tile tile-hero" data-lb-idx="0" aria-label="사진 1 크게 보기">
+      <img src="${gallery[0]}" alt="${p.title} 대표 사진" />
+    </button>
+  `;
+
+  const collage = document.getElementById("editorialCollage");
+  const rest = gallery.slice(1);
+  if (rest.length) {
+    collage.hidden = false;
+    collage.innerHTML = rest.map((src, i) => `
+      <button type="button" class="editorial-tile ${COLLAGE_VARIANTS[i % COLLAGE_VARIANTS.length]}" data-lb-idx="${i + 1}" aria-label="사진 ${i + 2} 크게 보기">
+        <img src="${src}" alt="${p.title} 사진 ${i + 2}" />
+      </button>
+    `).join("");
+  } else {
+    collage.hidden = true;
+    collage.innerHTML = "";
+  }
+
+  detailModal.querySelectorAll("[data-lb-idx]").forEach(btn => {
+    btn.addEventListener("click", () => openLightbox(gallery, Number(btn.dataset.lbIdx)));
+  });
+
   detailModal.hidden = false;
 }
 
