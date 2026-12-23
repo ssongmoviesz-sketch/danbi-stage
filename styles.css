@@ -1463,7 +1463,7 @@ button.artist-circle:hover {
     padding: 7px 11px;
   }
   .hero-carousel {
-    aspect-ratio: 660 / 468;
+    aspect-ratio: 620 / 532;
   }
   .hero-slide-light .hero-full-img {
     object-fit: cover;
