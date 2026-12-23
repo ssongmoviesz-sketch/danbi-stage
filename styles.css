@@ -1233,7 +1233,7 @@ img {
 .artists-carousel-wrap {
   position: relative;
   width: 100%;
-  height: 368px;
+  height: 392px;
   overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
@@ -1310,17 +1310,38 @@ img {
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(130, 196, 232, 0.14);
 }
 
-.artist-spot-name {
+.artist-spot-meta {
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.artist-spot-team {
+  color: #8fd0f5;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+}
+
+.artist-spot-card.is-center .artist-spot-team {
+  color: #a9dcf9;
+  font-size: 10.5px;
+}
+
+.artist-spot-name {
   color: rgba(255, 255, 255, 0.92);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  white-space: nowrap;
-  pointer-events: none;
+  line-height: 1.2;
 }
 
 .artist-spot-card.is-center .artist-spot-name {
@@ -1356,10 +1377,19 @@ img {
 
 @media (max-width: 640px) {
   .artists-carousel-wrap {
-    height: 256px;
+    height: 274px;
+  }
+  .artist-spot-meta {
+    top: calc(100% + 7px);
+    gap: 1.5px;
+  }
+  .artist-spot-team {
+    font-size: 8px;
+  }
+  .artist-spot-card.is-center .artist-spot-team {
+    font-size: 8.5px;
   }
   .artist-spot-name {
-    top: calc(100% + 7px);
     font-size: 11px;
   }
   .artist-spot-card.is-center .artist-spot-name {

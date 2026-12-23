@@ -467,20 +467,20 @@ function renderLineup(targetId) {
   `).join("");
 }
 
-/* Dynamic 11-Artist Spotlight Carousel (center trio rotates as you swipe/drag) */
+/* Dynamic 12-Artist Spotlight Carousel (center trio rotates as you swipe/drag) */
 const STAGE_ARTIST_PHOTOS = [
-  { src: "assets/artist-rnr-1-hq.jpg", alt: "민수", name: "민수" },
-  { src: "assets/artist-rnr-3-hq.jpg", alt: "민규", name: "민규" },
-  { src: "assets/artist-ost-4-hq.jpg", alt: "승엽", name: "승엽" },
-  { src: "assets/artist-ost-6-v3.jpg", alt: "타지", name: "타지" },
-  { src: "assets/artist-ost-9-hq.jpg", alt: "정온달", name: "정온달" },
-  { src: "assets/artist-ost-10-hq.jpg", alt: "수민", name: "수민" },
-  { src: "assets/artist-ost-11-hq.jpg", alt: "수환", name: "수환" },
-  { src: "assets/artist-ost-12-hq.jpg", alt: "대식", name: "대식" },
-  { src: "assets/artist-ost-13-hq.jpg", alt: "윤성", name: "윤성" },
-  { src: "assets/artist-ost-14-hq.jpg", alt: "은정", name: "은정" },
-  { src: "assets/artist-rnr-2-hq.jpg", alt: "동건", name: "동건" },
-  { src: "assets/artist-seungju-v1.jpg", alt: "승주", name: "승주" }
+  { src: "assets/artist-rnr-1-hq.jpg", alt: "민수", name: "민수", team: "DANBI" },
+  { src: "assets/artist-rnr-3-hq.jpg", alt: "민규", name: "민규", team: "DANBI" },
+  { src: "assets/artist-ost-4-hq.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" },
+  { src: "assets/artist-ost-6-v3.jpg", alt: "타지", name: "타지", team: "ONEMUSICSTUDIO" },
+  { src: "assets/artist-ost-9-hq.jpg", alt: "정온달", name: "정온달", team: "ONEMUSICSTUDIO" },
+  { src: "assets/artist-ost-10-hq.jpg", alt: "수민", name: "수민", team: "DANBI" },
+  { src: "assets/artist-ost-11-hq.jpg", alt: "수환", name: "수환", team: "ONEMUSICSTUDIO" },
+  { src: "assets/artist-ost-12-hq.jpg", alt: "대식", name: "대식", team: "DANBI" },
+  { src: "assets/artist-ost-13-hq.jpg", alt: "윤성", name: "윤성", team: "DANBI" },
+  { src: "assets/artist-ost-14-hq.jpg", alt: "은정", name: "은정", team: "DANBI" },
+  { src: "assets/artist-rnr-2-hq.jpg", alt: "동건", name: "동건", team: "DANBI" },
+  { src: "assets/artist-seungju-v1.jpg", alt: "승주", name: "승주", team: "ONEMUSICSTUDIO" }
 ];
 
 const artistsStage = document.getElementById("artistsStage");
@@ -499,7 +499,12 @@ function initArtistsCarousel() {
       <div class="artist-spot-img-wrap">
         <img src="${a.src}" alt="${a.alt}" draggable="false" />
       </div>
-      ${a.name ? `<span class="artist-spot-name">${a.name}</span>` : ""}
+      ${(a.team || a.name) ? `
+        <span class="artist-spot-meta">
+          ${a.team ? `<span class="artist-spot-team">${a.team}</span>` : ""}
+          ${a.name ? `<span class="artist-spot-name">${a.name}</span>` : ""}
+        </span>
+      ` : ""}
     </button>
   `).join("");
 
