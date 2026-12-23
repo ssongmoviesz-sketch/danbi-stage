@@ -1,11 +1,11 @@
-const STORAGE_KEY = "danbi_stage_posts_v1";
+const STORAGE_KEY = "danbi_stage_posts_v2";
 
 const DEFAULT_POSTS = [
   {
     id: "p1",
-    title: "푸른 밤의 합주",
-    date: "2026.11.28",
-    venue: "웨이브홀",
+    title: "O.S.T One Stage, Together",
+    date: "2026.12.12",
+    venue: "RNR",
     type: "video",
     meta: "03:42",
     status: "published",
@@ -114,7 +114,7 @@ const ARTISTS = [
     genre: "얼터너티브 R&B",
     name: "서온",
     bio: "몽환적인 멜로디와 섬세한 보컬로 한밤의 풍경을 그려요.",
-    show: "푸른 밤의 합주",
+    show: "O.S.T One Stage, Together",
     image: "assets/artist-seoon.jpg"
   },
   {
