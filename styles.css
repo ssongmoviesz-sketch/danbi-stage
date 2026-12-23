@@ -354,10 +354,16 @@ img {
   margin: 0 auto;
 }
 
+.filmwall-viewport {
+  position: relative;
+  overflow: hidden;
+}
+
 .filmwall-wrap {
   position: relative;
   overflow-x: auto;
   padding: 4px 28px 12px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .filmwall-fade {
