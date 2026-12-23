@@ -333,14 +333,20 @@
             <!-- 02 영상·사진 추가 -->
             <div class="form-card">
               <h2 class="step-heading"><span class="step-num">02</span> 영상·사진 추가</h2>
-              <p class="field-hint">공연 영상이나 사진을 첨부하세요.</p>
+              <p class="field-hint">공연 영상(유튜브 링크 권장)이나 사진을 첨부하세요.</p>
+
+              <div class="field-group" style="margin-bottom: 14px;">
+                <label class="field-label" for="inputVideoUrl">영상 링크 (유튜브 · Shorts · Vimeo · MP4)</label>
+                <input id="inputVideoUrl" class="field-input" type="url" placeholder="https://youtu.be/... 또는 https://www.youtube.com/watch?v=..." />
+                <p class="field-hint" style="margin-top: 6px;">유튜브 링크를 넣으면 썸네일이 자동 등록되고, 클릭 시 바로 재생돼요. (긴 영상 추천)</p>
+              </div>
 
               <label class="upload-dropzone" id="uploadDropzone">
                 <input type="file" id="inputFile" accept="image/*,video/*" multiple hidden />
                 <div id="uploadPlaceholder">
                   <div class="upload-icon">⬆</div>
                   <p class="upload-title">여기에 파일들을 끌어다 놓으세요</p>
-                  <p class="upload-sub">사진 여러 장 한꺼번에 선택 가능 (JPG·PNG)</p>
+                  <p class="upload-sub">사진 여러 장(JPG·PNG) · 짧은 영상 파일(MP4, 3MB 이하)</p>
                   <span class="btn-outline-sm">파일 선택</span>
                 </div>
               </label>

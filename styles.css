@@ -2153,6 +2153,42 @@ button.artist-circle:hover {
   color: var(--text-muted);
 }
 
+.modal-video-wrap {
+  width: min(860px, calc(100% - 32px));
+  aspect-ratio: 16 / 9;
+  margin: 0 auto 24px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(190, 224, 248, 0.22);
+  background: #000000;
+}
+
+.modal-video-wrap iframe,
+.modal-video-wrap video {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.modal-video-link-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.modal-video-ext-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: #bee0f8;
+  color: #06182c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 /* Footer */
 .site-footer {
   border-top: none;

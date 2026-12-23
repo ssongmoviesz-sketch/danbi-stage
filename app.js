@@ -979,6 +979,7 @@ function syncAutoMeta() {
 function resetForm() {
   editingId = null;
   uploadedImages = [];
+  uploadedVideoDataUrl = "";
   document.getElementById("formEyebrow").innerHTML = "STUDIO &nbsp;/&nbsp; NEW POST";
   document.getElementById("formTitle").textContent = "새 게시물";
   document.getElementById("postForm").reset();
@@ -1005,6 +1006,8 @@ function startEdit(id) {
   document.getElementById("inputType").value = p.type;
   document.getElementById("inputMeta").value = p.meta || "";
   document.getElementById("inputDesc").value = p.desc || "";
+  const vu = document.getElementById("inputVideoUrl");
+  if (vu) vu.value = p.videoUrl || "";
   setRadio(p.status === "private" ? "private" : "published");
   renderUploadGallery();
   navigate("create", { keepEdit: true });
@@ -1057,20 +1060,80 @@ function compressImageFile(file) {
   });
 }
 
+let uploadedVideoDataUrl = "";
+
+function parseVideoUrl(raw) {
+  const url = String(raw || "").trim();
+  if (!url) return null;
+  if (url.startsWith("data:video/")) {
+    return { kind: "file", src: url, thumbUrl: "" };
+  }
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/);
+  if (ytMatch) {
+    const id = ytMatch[1];
+    return {
+      kind: "youtube",
+      embedUrl: `https://www.youtube.com/embed/${id}?rel=0`,
+      thumbUrl: `https://img.youtube.com/vi/${id}/hqdefault.jpg`
+    };
+  }
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+  if (vimeoMatch) {
+    return {
+      kind: "vimeo",
+      embedUrl: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+      thumbUrl: ""
+    };
+  }
+  if (/^https?:\/\//i.test(url) && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) {
+    return { kind: "file", src: url, thumbUrl: "" };
+  }
+  return { kind: "external", src: url, thumbUrl: "" };
+}
+
+function readVideoFileAsDataUrl(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = ev => resolve(ev.target.result || "");
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  });
+}
+
 async function handleFiles(fileList) {
-  const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
-  if (!files.length) {
-    showToast("사진 파일(JPG·PNG)을 선택해 주세요.");
+  const all = Array.from(fileList || []);
+  const imgFiles = all.filter(f => f.type.startsWith("image/"));
+  const vidFiles = all.filter(f => f.type.startsWith("video/"));
+
+  if (!imgFiles.length && !vidFiles.length) {
+    showToast("사진(JPG·PNG) 또는 영상(MP4) 파일을 선택해 주세요.");
     return;
   }
-  for (const file of files) {
+
+  for (const file of imgFiles) {
     const dataUrl = await compressImageFile(file);
     uploadedImages.push(dataUrl);
   }
+
+  if (vidFiles.length) {
+    const vf = vidFiles[0];
+    const maxBytes = 3 * 1024 * 1024;
+    if (vf.size > maxBytes) {
+      showToast("영상이 3MB를 넘어 브라우저 저장이 어려워요. 위 '영상 링크'에 유튜브 주소를 넣어 주세요!");
+    } else {
+      uploadedVideoDataUrl = await readVideoFileAsDataUrl(vf);
+      const typeSel = document.getElementById("inputType");
+      if (typeSel) typeSel.value = "video";
+      showToast(`영상 '${vf.name}'을(를) 첨부했어요!`);
+    }
+  }
+
   inputFile.value = "";
   renderUploadGallery();
   syncAutoMeta();
-  showToast(`${files.length}장을 추가했어요!`);
+  if (imgFiles.length && !vidFiles.length) {
+    showToast(`${imgFiles.length}장을 추가했어요!`);
+  }
 }
 
 inputFile.addEventListener("change", e => handleFiles(e.target.files));
@@ -1102,13 +1165,19 @@ function submitPost(statusOverride) {
   const desc = document.getElementById("inputDesc").value.trim();
   const checkedRadio = document.querySelector('input[name="status"]:checked');
   const status = statusOverride || (checkedRadio ? checkedRadio.value : "published");
-  const cover = uploadedImages[0] || "";
+  const rawVideoUrl = (document.getElementById("inputVideoUrl")?.value || "").trim();
+  const finalVideoUrl = rawVideoUrl || uploadedVideoDataUrl || "";
+  const parsedVid = parseVideoUrl(finalVideoUrl);
+  const autoThumb = (!uploadedImages.length && parsedVid?.thumbUrl) ? parsedVid.thumbUrl : "";
+  const cover = uploadedImages[0] || autoThumb || "";
 
   if (editingId) {
     const target = posts.find(p => p.id === editingId);
     if (target) {
+      const nextVideoUrl = finalVideoUrl || (rawVideoUrl === "" ? "" : target.videoUrl || "");
       Object.assign(target, {
         title, date, venue, type, meta, desc, status,
+        videoUrl: nextVideoUrl,
         images: [...uploadedImages],
         image: cover || target.image,
         thumb: cover || target.thumb,
@@ -1120,6 +1189,7 @@ function submitPost(statusOverride) {
     posts.unshift({
       id: "p_" + Date.now(),
       title, date, venue, type, meta, desc, status,
+      videoUrl: finalVideoUrl,
       images: [...uploadedImages],
       image: cover,
       thumb: cover,
@@ -1128,6 +1198,9 @@ function submitPost(statusOverride) {
     showToast(status === "draft" ? "임시저장했어요." : "새 게시물을 올렸어요!");
   }
 
+  uploadedVideoDataUrl = "";
+  const vuInput = document.getElementById("inputVideoUrl");
+  if (vuInput) vuInput.value = "";
   savePosts();
   navigate("manage");
 }
@@ -1205,22 +1278,39 @@ function openModal(id) {
   document.getElementById("modalDesc").textContent = p.desc || "DANBI와 함께 만든 공연 기록입니다.";
 
   const wall = document.getElementById("editorialCollage");
-  // Split into staggered horizontal brick rows (3 rows when 5+ photos, otherwise 1-2 balanced rows)
-  const rowCount = gallery.length >= 6 ? 3 : gallery.length >= 3 ? 2 : 1;
-  const rows = Array.from({ length: rowCount }, () => []);
-  gallery.forEach((src, idx) => {
-    rows[idx % rowCount].push({ src, idx });
-  });
+  const parsedVid = parseVideoUrl(p.videoUrl);
+  let videoHtml = "";
+  if (parsedVid) {
+    if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo") {
+      videoHtml = `<div class="modal-video-wrap"><iframe src="${parsedVid.embedUrl}" title="${p.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+    } else if (parsedVid.kind === "file") {
+      videoHtml = `<div class="modal-video-wrap"><video src="${parsedVid.src}" controls playsinline preload="metadata"></video></div>`;
+    } else if (parsedVid.kind === "external") {
+      videoHtml = `<div class="modal-video-link-wrap"><a href="${parsedVid.src}" target="_blank" rel="noopener" class="modal-video-ext-btn">▶ 영상 열기</a></div>`;
+    }
+  }
 
-  wall.innerHTML = rows.map((items, rIdx) => `
-    <div class="filmwall-row ${rIdx % 2 === 1 ? "offset" : ""}">
-      ${items.map(item => `
-        <button type="button" class="filmwall-tile" data-lb-idx="${item.idx}" aria-label="사진 ${item.idx + 1} 크게 보기">
-          <img src="${item.src}" alt="${p.title} 사진 ${item.idx + 1}" />
-        </button>
-      `).join("")}
-    </div>
-  `).join("");
+  // Split into staggered horizontal brick rows (3 rows when 5+ photos, otherwise 1-2 balanced rows)
+  const hasRealPhotos = Array.isArray(p.images) && p.images.length > 0;
+  let photosHtml = "";
+  if (!parsedVid || hasRealPhotos) {
+    const rowCount = gallery.length >= 6 ? 3 : gallery.length >= 3 ? 2 : 1;
+    const rows = Array.from({ length: rowCount }, () => []);
+    gallery.forEach((src, idx) => {
+      rows[idx % rowCount].push({ src, idx });
+    });
+    photosHtml = rows.map((items, rIdx) => `
+      <div class="filmwall-row ${rIdx % 2 === 1 ? "offset" : ""}">
+        ${items.map(item => `
+          <button type="button" class="filmwall-tile" data-lb-idx="${item.idx}" aria-label="사진 ${item.idx + 1} 크게 보기">
+            <img src="${item.src}" alt="${p.title} 사진 ${item.idx + 1}" />
+          </button>
+        `).join("")}
+      </div>
+    `).join("");
+  }
+
+  wall.innerHTML = videoHtml + photosHtml;
 
   detailModal.querySelectorAll("[data-lb-idx]").forEach(btn => {
     btn.addEventListener("click", () => openLightbox(gallery, Number(btn.dataset.lbIdx)));
