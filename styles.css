@@ -2083,8 +2083,8 @@ button.artist-circle:hover {
 
 /* Footer */
 .site-footer {
-  border-top: 1px solid var(--border-light);
-  background: #f5f9fc;
+  border-top: none;
+  background: linear-gradient(90deg, #e6f6ff 0%, #d0eafa 50%, #bee0f8 100%);
 }
 
 .footer-inner {
