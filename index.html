@@ -33,13 +33,16 @@
       <!-- Auto-transition Hero Banner -->
       <div class="hero-carousel" id="heroCarousel" aria-label="대표 공연 배너">
         <div class="hero-slides" id="heroSlides">
-          <!-- Slide 1: DANBI STAGE (pixel-exact full Figma hero) -->
+          <!-- Slide 1: DANBI STAGE (pixel-exact seamless hero, tight mobile crop) -->
           <div class="hero-slide hero-slide-light active">
-            <img
-              src="assets/hero-slide1-full.jpg"
-              alt="DANBI STAGE Stage stories — 무대가 끝나도, 그날의 목소리는 남아요."
-              class="hero-full-img"
-            />
+            <picture class="hero-picture">
+              <source media="(max-width: 640px)" srcset="assets/hero-slide1-mobile.jpg" />
+              <img
+                src="assets/hero-slide1-full.jpg"
+                alt="DANBI STAGE Stage stories — 무대가 끝나도, 그날의 목소리는 남아요."
+                class="hero-full-img"
+              />
+            </picture>
           </div>
 
           <!-- Slide 2: Live in Memory (pixel-exact full Figma slide 2) -->

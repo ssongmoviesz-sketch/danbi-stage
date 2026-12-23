@@ -182,20 +182,26 @@ img {
 
 .hero-slide-light {
   background: linear-gradient(90deg, #e6f6ff 0%, #d0eafa 50%, #bee0f8 100%);
-  padding: 20px 0 16px;
+  padding: 0;
 }
 
 .hero-slide-dark {
   background: #041326;
 }
 
+.hero-picture {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .hero-slide-light .hero-full-img {
   width: 100%;
   height: 100%;
-  max-width: 1440px;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center center;
-  transform: scale(1.08);
+  border: 0;
+  outline: 0;
   display: block;
 }
 
@@ -1430,10 +1436,7 @@ button.artist-circle:hover {
   }
 
   .hero-carousel {
-    height: 390px;
-  }
-  .hero-slide-light .hero-full-img {
-    transform: scale(1.06);
+    height: 380px;
   }
 
   .artist-circle.lg { width: 200px; height: 200px; }
@@ -1460,10 +1463,11 @@ button.artist-circle:hover {
     padding: 7px 11px;
   }
   .hero-carousel {
-    height: 230px;
+    height: 290px;
   }
   .hero-slide-light .hero-full-img {
-    transform: scale(1.04);
+    object-fit: cover;
+    object-position: center center;
   }
   .hero-subtitle-strong {
     font-size: 15.5px;
