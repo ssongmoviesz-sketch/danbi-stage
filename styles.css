@@ -1553,7 +1553,7 @@ button.artist-circle:hover {
     object-position: center center;
   }
   .hero-slide-dark .hero-s2-bg {
-    object-position: 72% center;
+    object-position: center center;
   }
   .hero-s2-scrim {
     background: linear-gradient(180deg, rgba(4, 16, 36, 0.56) 0%, rgba(4, 16, 36, 0.44) 100%);
