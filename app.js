@@ -452,29 +452,134 @@ function renderLineup(targetId) {
   `).join("");
 }
 
-/* Draggable ARTISTS strip */
-const strip = document.getElementById("artistsStrip");
-let isDown = false, startX = 0, scrollLeft = 0;
-strip.addEventListener("mousedown", e => {
-  isDown = true;
-  strip.classList.add("dragging");
-  startX = e.pageX - strip.offsetLeft;
-  scrollLeft = strip.scrollLeft;
-});
-window.addEventListener("mouseup", () => {
-  isDown = false;
-  strip.classList.remove("dragging");
-});
-strip.addEventListener("mousemove", e => {
-  if (!isDown) return;
-  e.preventDefault();
-  const x = e.pageX - strip.offsetLeft;
-  strip.scrollLeft = scrollLeft - (x - startX) * 1.4;
+/* Dynamic 11-Artist Spotlight Carousel (center trio rotates as you swipe/drag) */
+const STAGE_ARTIST_PHOTOS = [
+  { src: "assets/artist-rnr-1-hq.jpg", alt: "O.S.T 아티스트 1" },
+  { src: "assets/artist-rnr-3-hq.jpg", alt: "O.S.T 아티스트 2" },
+  { src: "assets/artist-ost-4-hq.jpg", alt: "O.S.T 아티스트 3" },
+  { src: "assets/artist-ost-6-hq.jpg", alt: "O.S.T 아티스트 4" },
+  { src: "assets/artist-ost-7-hq.jpg", alt: "O.S.T 아티스트 5" },
+  { src: "assets/artist-ost-9-hq.jpg", alt: "O.S.T 아티스트 6" },
+  { src: "assets/artist-ost-10-hq.jpg", alt: "O.S.T 아티스트 7" },
+  { src: "assets/artist-ost-11-hq.jpg", alt: "O.S.T 아티스트 8" },
+  { src: "assets/artist-ost-12-hq.jpg", alt: "O.S.T 아티스트 9" },
+  { src: "assets/artist-ost-13-hq.jpg", alt: "O.S.T 아티스트 10" },
+  { src: "assets/artist-ost-14-hq.jpg", alt: "O.S.T 아티스트 11" },
+  { src: "assets/artist-rnr-2-hq.jpg", alt: "O.S.T 아티스트 12" }
+];
+
+const artistsStage = document.getElementById("artistsStage");
+const artistsWrap = document.getElementById("artistsStrip");
+const artistsCounter = document.getElementById("artistsCounter");
+let artistActiveIdx = 0;
+
+function mod(n, m) {
+  return ((n % m) + m) % m;
+}
+
+function initArtistsCarousel() {
+  if (!artistsStage) return;
+  artistsStage.innerHTML = STAGE_ARTIST_PHOTOS.map((a, i) => `
+    <button type="button" class="artist-spot-card" data-spot-idx="${i}" aria-label="${a.alt} 가운데로 보기">
+      <img src="${a.src}" alt="${a.alt}" draggable="false" />
+    </button>
+  `).join("");
+
+  artistsStage.querySelectorAll(".artist-spot-card").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (artistDidDrag) return;
+      const target = Number(btn.dataset.spotIdx);
+      artistActiveIdx = target;
+      layoutArtistsCarousel();
+    });
+  });
+
+  layoutArtistsCarousel();
+}
+
+function layoutArtistsCarousel() {
+  if (!artistsStage) return;
+  const total = STAGE_ARTIST_PHOTOS.length;
+  const isMobile = window.innerWidth <= 640;
+  const cards = artistsStage.querySelectorAll(".artist-spot-card");
+
+  const sizes = isMobile
+    ? { 0: 162, 1: 122, 2: 86, 3: 64 }
+    : { 0: 276, 1: 212, 2: 146, 3: 108 };
+  const offsets = isMobile
+    ? { 0: 0, 1: 132, 2: 230, 3: 306 }
+    : { 0: 0, 1: 236, 2: 416, 3: 552 };
+
+  cards.forEach((card, i) => {
+    let diff = i - artistActiveIdx;
+    if (diff > total / 2) diff -= total;
+    if (diff < -total / 2) diff += total;
+    const abs = Math.abs(diff);
+
+    card.classList.toggle("is-center", abs === 0);
+
+    if (abs <= 3) {
+      const sz = sizes[abs];
+      const tx = diff === 0 ? 0 : Math.sign(diff) * offsets[abs];
+      card.style.width = `${sz}px`;
+      card.style.height = `${sz}px`;
+      card.style.opacity = abs === 0 ? "1" : abs === 1 ? "0.92" : abs === 2 ? "0.62" : "0.34";
+      card.style.zIndex = String(10 - abs);
+      card.style.pointerEvents = "auto";
+      card.style.transform = `translate(calc(-50% + ${tx}px), -50%)`;
+    } else {
+      const tx = Math.sign(diff) * (offsets[3] + 120);
+      card.style.width = `${sizes[3]}px`;
+      card.style.height = `${sizes[3]}px`;
+      card.style.opacity = "0";
+      card.style.zIndex = "1";
+      card.style.pointerEvents = "none";
+      card.style.transform = `translate(calc(-50% + ${tx}px), -50%)`;
+    }
+  });
+
+  if (artistsCounter) {
+    artistsCounter.textContent = `← 좌우로 드래그 · ${artistActiveIdx + 1} / ${total} →`;
+  }
+}
+
+function stepArtists(delta) {
+  artistActiveIdx = mod(artistActiveIdx + delta, STAGE_ARTIST_PHOTOS.length);
+  layoutArtistsCarousel();
+}
+
+document.getElementById("artistsPrev")?.addEventListener("click", () => stepArtists(-1));
+document.getElementById("artistsNext")?.addEventListener("click", () => stepArtists(1));
+
+let artistPointerDown = false;
+let artistStartX = 0;
+let artistDidDrag = false;
+
+artistsWrap?.addEventListener("pointerdown", e => {
+  if (e.target.closest(".artists-nav")) return;
+  artistPointerDown = true;
+  artistDidDrag = false;
+  artistStartX = e.clientX;
+  artistsWrap.classList.add("dragging");
 });
 
-document.querySelectorAll("[data-artist]").forEach(btn => {
-  btn.addEventListener("click", () => navigate("artists"));
+window.addEventListener("pointermove", e => {
+  if (!artistPointerDown) return;
+  const dx = e.clientX - artistStartX;
+  if (Math.abs(dx) > 52) {
+    artistDidDrag = true;
+    stepArtists(dx < 0 ? 1 : -1);
+    artistStartX = e.clientX;
+  }
 });
+
+window.addEventListener("pointerup", () => {
+  artistPointerDown = false;
+  artistsWrap?.classList.remove("dragging");
+});
+
+window.addEventListener("resize", layoutArtistsCarousel);
+initArtistsCarousel();
 
 /* Manage Rendering */
 function statusLabel(s) {
