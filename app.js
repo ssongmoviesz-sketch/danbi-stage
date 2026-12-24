@@ -361,120 +361,296 @@ function getDefaultVisibleCount() {
 
 let lastArchiveIsDesktop = window.innerWidth > 640;
 
+let lpActiveIndex = 0;
+let lpWheelBound = false;
+let lpDidDrag = false;
+
 function renderArchive() {
   const grid = document.getElementById("perfGrid");
   const dotsWrap = document.getElementById("archiveSwipeDots");
-  const isMobile = window.innerWidth <= 640;
-  const all = getFilteredArchivePosts();
-  const limit = getDefaultVisibleCount();
-  const visible = isMobile ? all : (showAllCards ? all : all.slice(0, limit));
-
-  if (!visible.length) {
-    grid.classList.remove("is-paged");
-    grid.innerHTML = `<div class="perf-empty">조건에 맞는 공연 기록이 없어요.</div>`;
-  } else {
-    const renderCard = p => {
-      if (p.preRenderedCard && p.image) {
-        return `
-          <article class="perf-card" data-post-id="${p.id}" aria-label="${p.title}">
-            <img src="${p.image}" alt="${p.title}" class="perf-card-img" />
-          </article>
-        `;
-      }
-      const parsedVid = p.type === "video" ? parseVideoUrl(p.videoUrl) : null;
-      const canInlinePlay = !!(parsedVid && (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "embed" || parsedVid.kind === "file"));
-      const thumbSrc = p.thumb || p.image || (parsedVid?.thumbUrl || "");
-      const badgeLabel = p.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(13)}<span>현장 사진</span>`;
-      const bgStyle = thumbSrc ? "" : `style="background: linear-gradient(145deg, #163350, #0c1d30)"`;
-      return `
-        <article class="perf-card${canInlinePlay ? " is-inline-video" : ""}" data-post-id="${p.id}" data-inline-play="${canInlinePlay ? "1" : "0"}" ${bgStyle} aria-label="${p.title}">
-          ${thumbSrc ? `<img src="${thumbSrc}" alt="${p.title}" class="perf-card-img" />` : ""}
-          <div class="perf-card-badge-overlay">
-            <div class="perf-card-top">
-              <span class="media-pill">${badgeLabel}</span>
-              ${p.meta ? `<span class="duration-pill">${p.meta}</span>` : ""}
-            </div>
-            <div class="perf-play-center" ${canInlinePlay ? `role="button" aria-label="${p.title} 바로 재생"` : ""}>${p.type === "video" ? "▶" : PHOTO_ICON_SVG(20)}</div>
-            <div class="perf-card-bottom">
-              <p class="perf-date">${p.date}</p>
-              <h3 class="perf-title">${p.title}</h3>
-              <p class="perf-venue">${p.venue || "DANBI STAGE"}</p>
-            </div>
-          </div>
-        </article>
-      `;
-    };
-
-    if (isMobile) {
-      grid.classList.add("is-editorial-paged");
-      grid.classList.remove("is-wall", "is-paged");
-      const pages = [];
-      for (let i = 0; i < visible.length; i += 6) {
-        pages.push(visible.slice(i, i + 6));
-      }
-      grid.innerHTML = pages.map(chunk =>
-        `<div class="perf-page-editorial" data-layout="${editorialLayoutVariant}">${chunk.map(renderCard).join("")}</div>`
-      ).join("");
-      bindEditorialPause(grid);
-    } else {
-      grid.classList.remove("is-editorial-paged", "is-paged", "is-wall");
-      grid.innerHTML = visible.map(renderCard).join("");
-    }
-  }
-
-  grid.querySelectorAll(".perf-card").forEach(card => {
-    card.addEventListener("click", e => {
-      if (card.classList.contains("is-playing")) return;
-      const id = card.dataset.postId;
-      if (card.dataset.inlinePlay === "1") {
-        startInlineVideo(card, id);
-        return;
-      }
-      openModal(id);
-    });
-  });
-
   const moreWrap = document.getElementById("moreBtnWrap");
-  if (isMobile) {
-    moreWrap.style.display = "none";
-    const totalPages = Math.ceil(all.length / 6);
-    if (dotsWrap) {
-      if (totalPages > 1) {
-        dotsWrap.hidden = false;
-        dotsWrap.innerHTML = Array.from({ length: totalPages }, (_, i) =>
-          `<button type="button" class="archive-swipe-dot${i === 0 ? " active" : ""}" data-page="${i}" aria-label="${i + 1}페이지"></button>`
-        ).join("");
-        dotsWrap.querySelectorAll(".archive-swipe-dot").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const page = Number(btn.dataset.page);
-            grid.scrollTo({ left: page * (grid.clientWidth + 14), behavior: "smooth" });
-          });
-        });
-        grid.onscroll = () => {
-          const step = grid.clientWidth + 14;
-          const active = step > 0 ? Math.min(totalPages - 1, Math.max(0, Math.round(grid.scrollLeft / step))) : 0;
-          dotsWrap.querySelectorAll(".archive-swipe-dot").forEach((d, i) => d.classList.toggle("active", i === active));
-        };
-      } else {
-        dotsWrap.hidden = true;
-        dotsWrap.innerHTML = "";
-        grid.onscroll = null;
-      }
-    }
-  } else {
+  const all = getFilteredArchivePosts();
+
+  grid.classList.remove("is-editorial-paged", "is-wall", "is-paged");
+  grid.onscroll = null;
+
+  if (moreWrap) moreWrap.style.display = "none";
+
+  if (!all.length) {
+    grid.classList.remove("is-lp-mode");
+    grid.innerHTML = `<div class="perf-empty">조건에 맞는 공연 기록이 없어요.</div>`;
     if (dotsWrap) {
       dotsWrap.hidden = true;
       dotsWrap.innerHTML = "";
     }
-    grid.onscroll = null;
-    if (all.length <= limit) {
-      moreWrap.style.display = "none";
-    } else {
-      moreWrap.style.display = "flex";
-      document.getElementById("toggleMoreLabel").textContent = showAllCards ? "영상 접기" : "영상 더보기";
-      document.getElementById("toggleMoreIcon").style.transform = showAllCards ? "rotate(180deg)" : "rotate(0deg)";
+    return;
+  }
+
+  if (lpActiveIndex >= all.length) lpActiveIndex = 0;
+  if (lpActiveIndex < 0) lpActiveIndex = all.length - 1;
+
+  grid.classList.add("is-lp-mode");
+
+  const getThumb = p => {
+    const parsedVid = p.type === "video" ? parseVideoUrl(p.videoUrl) : null;
+    return {
+      parsedVid,
+      canInlinePlay: !!(parsedVid && (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "embed" || parsedVid.kind === "file")),
+      thumbSrc: p.thumb || p.image || (parsedVid?.thumbUrl || "")
+    };
+  };
+
+  const active = all[lpActiveIndex];
+  const activeMeta = getThumb(active);
+  const activeBadge = active.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(12)}<span>현장 사진</span>`;
+
+  // Show up to 2 side discs on each side cleanly along the arc
+  const sideSlots = [];
+  const total = all.length;
+  const maxSide = Math.min(2, Math.floor((total - 1) / 2));
+  const offsets = [];
+  if (total === 2) {
+    offsets.push(1);
+  } else {
+    for (let s = -maxSide; s <= maxSide; s++) {
+      if (s !== 0) offsets.push(s);
     }
   }
+
+  offsets.forEach(offset => {
+    const idx = mod(lpActiveIndex + offset, total);
+    const p = all[idx];
+    const meta = getThumb(p);
+    const angle = offset * 40; // degrees along curved vinyl rim
+    sideSlots.push(`
+      <button
+        type="button"
+        class="lp-wedge-item offset-${offset < 0 ? "l" : "r"}${Math.abs(offset)}"
+        data-lp-idx="${idx}"
+        style="--lp-angle: ${angle}deg;"
+        aria-label="${p.title} 선택"
+      >
+        <div class="lp-wedge-card">
+          ${meta.thumbSrc
+            ? `<img src="${meta.thumbSrc}" alt="${p.title}" draggable="false" />`
+            : `<div class="lp-wedge-fallback">${p.title}</div>`}
+          <span class="lp-wedge-shade"></span>
+          <span class="lp-wedge-title">${p.title}</span>
+        </div>
+      </button>
+    `);
+  });
+
+  grid.innerHTML = `
+    <div class="lp-stage" id="lpStage">
+      <div class="lp-top-bar">
+        <button type="button" class="lp-medallion${currentFilter === "video" ? " active" : ""}" data-lp-filter="video" aria-label="공연 영상만 보기">
+          <span class="lp-medallion-inner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </span>
+        </button>
+
+        <div class="lp-top-chevron" aria-hidden="true">⌄</div>
+
+        <button type="button" class="lp-medallion${currentFilter === "photo" ? " active" : ""}" data-lp-filter="photo" aria-label="현장 사진만 보기">
+          <span class="lp-medallion-inner">
+            ${PHOTO_ICON_SVG(19)}
+          </span>
+        </button>
+      </div>
+
+      <div class="lp-disc-arena" id="lpDiscArena">
+        <!-- Spinning vinyl record rim -->
+        <div class="lp-vinyl-bg" id="lpVinylBg" aria-hidden="true">
+          <div class="lp-vinyl-grooves"></div>
+          <div class="lp-vinyl-glow-arc"></div>
+          <div class="lp-vinyl-sheen"></div>
+        </div>
+
+        <!-- Side fanned album cards on the rim -->
+        <div class="lp-wedge-ring">
+          ${sideSlots.join("")}
+        </div>
+
+        <!-- Left / Right radial arrows -->
+        <button type="button" class="lp-nav-arrow prev" id="lpPrevBtn" aria-label="이전 게시물">‹</button>
+        <button type="button" class="lp-nav-arrow next" id="lpNextBtn" aria-label="다음 게시물">›</button>
+
+        <!-- Center elevated selected post -->
+        <article
+          class="lp-active-card${activeMeta.canInlinePlay ? " is-inline-video" : ""}"
+          data-post-id="${active.id}"
+          data-inline-play="${activeMeta.canInlinePlay ? "1" : "0"}"
+          tabindex="0"
+          role="button"
+          aria-label="${active.title} 열기"
+        >
+          ${activeMeta.thumbSrc
+            ? `<img src="${activeMeta.thumbSrc}" alt="${active.title}" class="lp-active-img" draggable="false" />`
+            : `<div class="lp-active-fallback"></div>`}
+          <div class="lp-active-scrim">
+            <span class="lp-active-pill">${activeBadge}</span>
+            <div class="lp-active-center-btn">${active.type === "video" ? "▶" : PHOTO_ICON_SVG(22)}</div>
+            <div class="lp-active-meta">
+              <p class="lp-active-date">${active.date}${active.venue ? ` · ${active.venue}` : ""}</p>
+              <h3 class="lp-active-title">${active.title}</h3>
+            </div>
+          </div>
+        </article>
+
+        <!-- Curved vinyl center label arc -->
+        <div class="lp-label-hub" aria-hidden="true">
+          <svg viewBox="0 0 360 150" class="lp-label-svg">
+            <defs>
+              <path id="lpTextArc" d="M 38 142 A 142 142 0 0 1 322 142" />
+            </defs>
+            <text class="lp-arc-text">
+              <textPath href="#lpTextArc" startOffset="50%" text-anchor="middle">
+                DANBI STAGE  ·  LIVE ARCHIVE  ·  JEJU
+              </textPath>
+            </text>
+          </svg>
+          <div class="lp-hub-needle"></div>
+        </div>
+      </div>
+
+      <p class="lp-hint">좌우로 LP판을 돌려 선택하세요 · 가운데 탭하면 재생</p>
+    </div>
+  `;
+
+  // Bind quick medallion filters (tap again to return to all)
+  grid.querySelectorAll(".lp-medallion").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.lpFilter;
+      const next = currentFilter === target ? "all" : target;
+      currentFilter = next;
+      lpActiveIndex = 0;
+      document.querySelectorAll(".filter-pill").forEach(p => {
+        p.classList.toggle("active", p.dataset.filter === next);
+      });
+      renderArchive();
+    });
+  });
+
+  // Side wedges select that post onto center
+  grid.querySelectorAll(".lp-wedge-item").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (lpDidDrag) return;
+      lpActiveIndex = Number(btn.dataset.lpIdx);
+      spinVinylPulse();
+      renderArchive();
+    });
+  });
+
+  // Prev / Next arrows
+  const goPrev = () => {
+    lpActiveIndex = mod(lpActiveIndex - 1, all.length);
+    spinVinylPulse(-1);
+    renderArchive();
+  };
+  const goNext = () => {
+    lpActiveIndex = mod(lpActiveIndex + 1, all.length);
+    spinVinylPulse(1);
+    renderArchive();
+  };
+  document.getElementById("lpPrevBtn")?.addEventListener("click", goPrev);
+  document.getElementById("lpNextBtn")?.addEventListener("click", goNext);
+
+  // Center card opens video modal or photo collage modal
+  const activeCard = grid.querySelector(".lp-active-card");
+  if (activeCard) {
+    const activate = () => {
+      if (lpDidDrag) return;
+      const id = activeCard.dataset.postId;
+      if (activeCard.dataset.inlinePlay === "1") {
+        startInlineVideo(activeCard, id);
+      } else {
+        openModal(id);
+      }
+    };
+    activeCard.addEventListener("click", activate);
+    activeCard.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activate();
+      }
+    });
+  }
+
+  // Swipe / drag horizontally to rotate the LP
+  const arena = document.getElementById("lpDiscArena");
+  if (arena) {
+    let startX = null;
+    const onDown = x => { startX = x; lpDidDrag = false; };
+    const onUp = x => {
+      if (startX === null) return;
+      const dx = x - startX;
+      startX = null;
+      if (Math.abs(dx) > 42) {
+        lpDidDrag = true;
+        if (dx < 0) goNext();
+        else goPrev();
+        setTimeout(() => { lpDidDrag = false; }, 60);
+      }
+    };
+    arena.addEventListener("touchstart", e => onDown(e.touches[0].clientX), { passive: true });
+    arena.addEventListener("touchend", e => onUp(e.changedTouches[0].clientX), { passive: true });
+    arena.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse") onDown(e.clientX);
+    });
+    arena.addEventListener("pointerup", e => {
+      if (e.pointerType === "mouse") onUp(e.clientX);
+    });
+  }
+
+  // Dots indicator below
+  if (dotsWrap) {
+    if (all.length > 1) {
+      dotsWrap.hidden = false;
+      dotsWrap.innerHTML = all.map((_, i) =>
+        `<button type="button" class="archive-swipe-dot${i === lpActiveIndex ? " active" : ""}" data-lp-dot="${i}" aria-label="${i + 1}번째 게시물"></button>`
+      ).join("");
+      dotsWrap.querySelectorAll(".archive-swipe-dot").forEach(d => {
+        d.addEventListener("click", () => {
+          lpActiveIndex = Number(d.dataset.lpDot);
+          spinVinylPulse(1);
+          renderArchive();
+        });
+      });
+    } else {
+      dotsWrap.hidden = true;
+      dotsWrap.innerHTML = "";
+    }
+  }
+
+  if (!lpWheelBound) {
+    lpWheelBound = true;
+    document.addEventListener("keydown", e => {
+      const view = document.getElementById("view-archive");
+      if (!view || !view.classList.contains("active")) return;
+      if ((detailModal && !detailModal.hidden) || (videoPlayerModal && !videoPlayerModal.hidden)) return;
+      const list = getFilteredArchivePosts();
+      if (list.length < 2) return;
+      if (e.key === "ArrowLeft") {
+        lpActiveIndex = mod(lpActiveIndex - 1, list.length);
+        spinVinylPulse(-1);
+        renderArchive();
+      } else if (e.key === "ArrowRight") {
+        lpActiveIndex = mod(lpActiveIndex + 1, list.length);
+        spinVinylPulse(1);
+        renderArchive();
+      }
+    });
+  }
+}
+
+let lpVinylDeg = 0;
+function spinVinylPulse(dir = 1) {
+  lpVinylDeg += dir * 28;
+  requestAnimationFrame(() => {
+    const bg = document.getElementById("lpVinylBg");
+    if (bg) bg.style.transform = `translateX(-50%) rotate(${lpVinylDeg}deg)`;
+  });
 }
 
 const videoPlayerModal = document.getElementById("videoPlayerModal");
