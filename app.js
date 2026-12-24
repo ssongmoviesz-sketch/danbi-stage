@@ -379,7 +379,7 @@ function renderArchive() {
         `;
       }
       const parsedVid = p.type === "video" ? parseVideoUrl(p.videoUrl) : null;
-      const canInlinePlay = !!(parsedVid && (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "file"));
+      const canInlinePlay = !!(parsedVid && (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "embed" || parsedVid.kind === "file"));
       const thumbSrc = p.thumb || p.image || (parsedVid?.thumbUrl || "");
       const badgeLabel = p.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(13)}<span>현장 사진</span>`;
       const bgStyle = thumbSrc ? "" : `style="background: linear-gradient(145deg, #163350, #0c1d30)"`;
@@ -444,9 +444,9 @@ function startInlineVideo(card, id) {
   });
 
   let mediaHtml = "";
-  if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo") {
+  if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "embed") {
     const sep = parsedVid.embedUrl.includes("?") ? "&" : "?";
-    const autoUrl = `${parsedVid.embedUrl}${sep}autoplay=1`;
+    const autoUrl = parsedVid.kind === "embed" ? parsedVid.embedUrl : `${parsedVid.embedUrl}${sep}autoplay=1`;
     mediaHtml = `<iframe class="inline-video-frame" src="${autoUrl}" title="${p.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
   } else if (parsedVid.kind === "file") {
     mediaHtml = `<video class="inline-video-el" src="${parsedVid.src}" controls autoplay playsinline></video>`;
@@ -1315,12 +1315,18 @@ function captureVideoFrame(file) {
 }
 
 function parseVideoUrl(raw) {
-  const url = String(raw || "").trim();
+  let url = String(raw || "").trim();
   if (!url) return null;
+  // Support pasted <iframe src="..."> embed snippets
+  const iframeMatch = url.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+  if (iframeMatch) {
+    url = iframeMatch[1].trim();
+  }
   if (url.startsWith("data:video/")) {
     return { kind: "file", src: url, thumbUrl: "" };
   }
-  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/);
+  // YouTube (handles watch?v=, watch?si=...&v=, youtu.be/, embed/, shorts/, live/, m.youtube.com)
+  const ytMatch = url.match(/(?:youtube\.com\/(?:.*[?&]v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/);
   if (ytMatch) {
     const id = ytMatch[1];
     return {
@@ -1329,7 +1335,8 @@ function parseVideoUrl(raw) {
       thumbUrl: `https://img.youtube.com/vi/${id}/hqdefault.jpg`
     };
   }
-  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+  // Vimeo
+  const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vimeoMatch) {
     return {
       kind: "vimeo",
@@ -1337,6 +1344,35 @@ function parseVideoUrl(raw) {
       thumbUrl: ""
     };
   }
+  // Google Drive shared video link
+  const gdriveMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([A-Za-z0-9_-]+)/);
+  if (gdriveMatch) {
+    return {
+      kind: "embed",
+      embedUrl: `https://drive.google.com/file/d/${gdriveMatch[1]}/preview`,
+      thumbUrl: `https://drive.google.com/thumbnail?id=${gdriveMatch[1]}&sz=w1000`
+    };
+  }
+  // Instagram Reel / Post / TV
+  const igMatch = url.match(/instagram\.com\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+  if (igMatch) {
+    const kind = igMatch[1] === "reels" ? "reel" : igMatch[1];
+    return {
+      kind: "embed",
+      embedUrl: `https://www.instagram.com/${kind}/${igMatch[2]}/embed/`,
+      thumbUrl: ""
+    };
+  }
+  // TikTok
+  const ttMatch = url.match(/tiktok\.com\/.*\/video\/(\d+)/);
+  if (ttMatch) {
+    return {
+      kind: "embed",
+      embedUrl: `https://www.tiktok.com/embed/v2/${ttMatch[1]}`,
+      thumbUrl: ""
+    };
+  }
+  // Direct video file URL
   if (/^https?:\/\//i.test(url) && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) {
     return { kind: "file", src: url, thumbUrl: "" };
   }
@@ -1540,7 +1576,7 @@ function openModal(id) {
   const parsedVid = parseVideoUrl(p.videoUrl);
   let videoHtml = "";
   if (parsedVid) {
-    if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo") {
+    if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "embed") {
       videoHtml = `<div class="modal-video-wrap"><iframe src="${parsedVid.embedUrl}" title="${p.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
     } else if (parsedVid.kind === "file") {
       videoHtml = `<div class="modal-video-wrap"><video src="${parsedVid.src}" controls playsinline preload="metadata"></video></div>`;
