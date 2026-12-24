@@ -129,6 +129,7 @@
                 <input type="text" id="archiveSearch" placeholder="공연 검색" />
               </label>
               <select id="archiveSort" class="sort-select" aria-label="정렬 기준">
+                <option value="custom">지정 순서</option>
                 <option value="latest">최신 공연순</option>
                 <option value="oldest">오래된 순</option>
                 <option value="title">제목순</option>
@@ -274,6 +275,7 @@
             <table class="post-table">
               <thead>
                 <tr>
+                  <th class="col-order">순서</th>
                   <th>게시물</th>
                   <th>미디어</th>
                   <th>공연일</th>

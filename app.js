@@ -157,7 +157,7 @@ const ARTISTS = [
 let posts = loadPosts();
 let currentFilter = "all";
 let currentSearch = "";
-let currentSort = "latest";
+let currentSort = "custom";
 let showAllCards = false;
 let editingId = null;
 let uploadedImages = [];
@@ -351,6 +351,7 @@ function getFilteredArchivePosts() {
   } else if (currentSort === "title") {
     list.sort((a, b) => a.title.localeCompare(b.title, "ko"));
   }
+  // "custom" preserves the order arranged in 게시물 관리
   return list;
 }
 
@@ -787,6 +788,39 @@ function renderAnalyticsSummary(data) {
 
 recordHomeVisitOnce();
 
+let dragPostId = null;
+
+function reorderPostByDelta(postId, delta) {
+  const idx = posts.findIndex(p => p.id === postId);
+  const nextIdx = idx + delta;
+  if (idx === -1 || nextIdx < 0 || nextIdx >= posts.length) return;
+  const [item] = posts.splice(idx, 1);
+  posts.splice(nextIdx, 0, item);
+  savePosts();
+  currentSort = "custom";
+  const sortEl = document.getElementById("archiveSort");
+  if (sortEl) sortEl.value = "custom";
+  renderManage();
+  renderArchive();
+  showToast(`'${item.title}' 위치를 ${nextIdx + 1}번째로 옮겼어요.`);
+}
+
+function reorderPostToTarget(srcId, targetId) {
+  if (!srcId || !targetId || srcId === targetId) return;
+  const srcIdx = posts.findIndex(p => p.id === srcId);
+  const targetIdx = posts.findIndex(p => p.id === targetId);
+  if (srcIdx === -1 || targetIdx === -1) return;
+  const [item] = posts.splice(srcIdx, 1);
+  posts.splice(targetIdx, 0, item);
+  savePosts();
+  currentSort = "custom";
+  const sortEl = document.getElementById("archiveSort");
+  if (sortEl) sortEl.value = "custom";
+  renderManage();
+  renderArchive();
+  showToast(`'${item.title}' 위치를 ${targetIdx + 1}번째로 옮겼어요.`);
+}
+
 function renderManage() {
   const analytics = loadAnalytics();
   const todayKey = getTodayKey();
@@ -804,6 +838,7 @@ function renderManage() {
 
   const filterVal = document.getElementById("manageStatusFilter").value;
   const q = document.getElementById("manageSearch").value.trim().toLowerCase();
+  const canReorder = filterVal === "all" && !q;
 
   const filtered = posts.filter(p => {
     if (filterVal !== "all" && p.status !== filterVal) return false;
@@ -815,8 +850,18 @@ function renderManage() {
   document.getElementById("tableFooterInfo").textContent = `전체 ${total}개 중 1-${filtered.length}`;
 
   const tbody = document.getElementById("manageTableBody");
-  tbody.innerHTML = filtered.map(p => `
-    <tr>
+  tbody.innerHTML = filtered.map((p, idx) => `
+    <tr class="manage-post-row ${canReorder ? "is-reorderable" : ""}" data-row-id="${p.id}" ${canReorder ? 'draggable="true"' : ""}>
+      <td class="order-cell">
+        <div class="order-controls">
+          <span class="drag-handle" title="${canReorder ? "드래그해서 순서 변경" : "필터를 해제하면 순서 변경 가능"}" aria-hidden="true">⋮⋮</span>
+          <span class="order-num">${idx + 1}</span>
+          <div class="order-btn-group">
+            <button type="button" class="btn-order" data-move-up="${p.id}" aria-label="${p.title} 위로 이동" ${!canReorder || idx === 0 ? "disabled" : ""}>▲</button>
+            <button type="button" class="btn-order" data-move-down="${p.id}" aria-label="${p.title} 아래로 이동" ${!canReorder || idx === filtered.length - 1 ? "disabled" : ""}>▼</button>
+          </div>
+        </div>
+      </td>
       <td>
         <div class="post-cell">
           ${p.thumb || p.image
@@ -845,6 +890,55 @@ function renderManage() {
       </td>
     </tr>
   `).join("");
+
+  tbody.querySelectorAll("[data-move-up]").forEach(btn => {
+    btn.addEventListener("click", () => reorderPostByDelta(btn.dataset.moveUp, -1));
+  });
+
+  tbody.querySelectorAll("[data-move-down]").forEach(btn => {
+    btn.addEventListener("click", () => reorderPostByDelta(btn.dataset.moveDown, 1));
+  });
+
+  if (canReorder) {
+    tbody.querySelectorAll("tr.manage-post-row").forEach(row => {
+      row.addEventListener("dragstart", e => {
+        if (e.target.closest("button, a, input")) {
+          e.preventDefault();
+          return;
+        }
+        dragPostId = row.dataset.rowId;
+        row.classList.add("is-dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", dragPostId);
+      });
+
+      row.addEventListener("dragover", e => {
+        e.preventDefault();
+        if (dragPostId && dragPostId !== row.dataset.rowId) {
+          row.classList.add("is-drop-target");
+        }
+      });
+
+      row.addEventListener("dragleave", () => {
+        row.classList.remove("is-drop-target");
+      });
+
+      row.addEventListener("drop", e => {
+        e.preventDefault();
+        row.classList.remove("is-drop-target");
+        const srcId = dragPostId || e.dataTransfer.getData("text/plain");
+        reorderPostToTarget(srcId, row.dataset.rowId);
+        dragPostId = null;
+      });
+
+      row.addEventListener("dragend", () => {
+        dragPostId = null;
+        tbody.querySelectorAll("tr.manage-post-row").forEach(r => {
+          r.classList.remove("is-dragging", "is-drop-target");
+        });
+      });
+    });
+  }
 
   tbody.querySelectorAll("[data-toggle-id]").forEach(btn => {
     btn.addEventListener("click", () => {
