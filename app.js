@@ -486,7 +486,7 @@ function renderArchive() {
 
         <!-- Center elevated selected post -->
         <article
-          class="lp-active-card${activeMeta.canInlinePlay ? " is-inline-video" : ""}"
+          class="lp-active-card${activeMeta.canInlinePlay ? " is-inline-video" : ""}${isPosterCard ? " is-poster-clean" : ""}"
           data-post-id="${active.id}"
           data-inline-play="${activeMeta.canInlinePlay ? "1" : "0"}"
           tabindex="0"
@@ -496,14 +496,15 @@ function renderArchive() {
           ${activeMeta.thumbSrc
             ? `<img src="${activeMeta.thumbSrc}" alt="${active.title}" class="lp-active-img" draggable="false" />`
             : `<div class="lp-active-fallback"></div>`}
+          ${isPosterCard ? "" : `
           <div class="lp-active-scrim">
-            <span class="lp-active-pill${isPosterCard ? " is-poster" : ""}">${activeBadge}</span>
+            <span class="lp-active-pill">${activeBadge}</span>
             <div class="lp-active-center-btn">${active.type === "video" ? "▶" : PHOTO_ICON_SVG(22)}</div>
             <div class="lp-active-meta">
               <p class="lp-active-date">${active.date}${active.venue ? ` · ${active.venue}` : ""}</p>
               <h3 class="lp-active-title">${active.title}</h3>
             </div>
-          </div>
+          </div>`}
         </article>
 
         <!-- Curved vinyl center label arc -->
