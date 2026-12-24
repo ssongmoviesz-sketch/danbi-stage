@@ -1,6 +1,8 @@
 const PHOTO_ICON_SVG = (size = 14) => `<svg class="photo-icon-svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 15-5-5-4 4-3-3-6 6"/></svg>`;
 
 const STORAGE_KEY = "danbi_stage_posts_v4";
+const SUPABASE_URL = "https://ebjoysuktdjevqepgzlf.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QP2SBLuFrPuJre2j0owDTA_mcW7HhZ5";
 const ADMIN_SESSION_KEY = "danbi_stage_admin_v1";
 const ADMIN_ID_HASH = "b26a527916592638059ff8baaa8267f948c56710e2cf507279867093b19ed4f8";
 const ADMIN_PW_HASH = "c28b39301e7e776610caa863459bf05c4fc9890471d9c77ad061253930dc36ff";
@@ -181,6 +183,124 @@ function savePosts() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
   } catch (e) {}
+}
+
+/* Supabase cloud sync for stage_posts (phone, PC, and all visitors stay in sync) */
+function sbHeaders(extra = {}) {
+  return {
+    apikey: SUPABASE_PUBLISHABLE_KEY,
+    Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+    "Content-Type": "application/json",
+    ...extra
+  };
+}
+
+function rowToPost(r) {
+  return {
+    id: r.id,
+    title: r.title,
+    date: r.date,
+    venue: r.venue || "",
+    type: r.type || "video",
+    meta: r.meta || "",
+    desc: r.description || "",
+    status: r.status || "published",
+    isPoster: !!r.is_poster,
+    videoUrl: r.video_url || "",
+    thumb: r.thumb || "",
+    image: r.image || "",
+    images: Array.isArray(r.images) ? r.images : [],
+    preRenderedCard: !!r.pre_rendered_card,
+    sortOrder: Number.isFinite(r.sort_order) ? r.sort_order : 0
+  };
+}
+
+function postToRow(p, idx = 0) {
+  return {
+    id: String(p.id),
+    title: String(p.title || ""),
+    date: String(p.date || ""),
+    venue: String(p.venue || ""),
+    type: p.type === "photo" || p.type === "poster" ? p.type : "video",
+    meta: String(p.meta || ""),
+    description: String(p.desc || ""),
+    status: p.status === "private" || p.status === "draft" ? p.status : "published",
+    is_poster: !!(p.isPoster || p.type === "poster"),
+    video_url: String(p.videoUrl || ""),
+    thumb: String(p.thumb || ""),
+    image: String(p.image || ""),
+    images: Array.isArray(p.images) ? p.images : [],
+    pre_rendered_card: !!p.preRenderedCard,
+    sort_order: idx,
+    updated_at: new Date().toISOString()
+  };
+}
+
+function hasCustomLocalPosts(list) {
+  if (!Array.isArray(list)) return false;
+  return list.some(p => p && (p.isPoster || p.type === "poster" || String(p.id).startsWith("p_")));
+}
+
+async function syncAllPostsToSupabase() {
+  try {
+    const rows = posts.map((p, idx) => postToRow(p, idx));
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/stage_posts?on_conflict=id`, {
+      method: "POST",
+      headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify(rows)
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function upsertPostToSupabase(post, idx = 0) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/stage_posts?on_conflict=id`, {
+      method: "POST",
+      headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify([postToRow(post, idx)])
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function deletePostFromSupabase(id) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/stage_posts?id=eq.${encodeURIComponent(String(id))}`, {
+      method: "DELETE",
+      headers: sbHeaders({ Prefer: "return=minimal" })
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function syncPostsFromSupabase() {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/stage_posts?select=*&order=is_poster.desc,sort_order.asc,created_at.desc`,
+      { headers: sbHeaders() }
+    );
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      posts = rows.map(rowToPost);
+      savePosts();
+      lpActiveIndex = 0;
+      renderArchive();
+      renderManage();
+    } else if (hasCustomLocalPosts(posts)) {
+      // First device with user's real uploaded poster/posts pushes them to the cloud DB!
+      await syncAllPostsToSupabase();
+    }
+  } catch (e) {
+    // Keep local fallback if offline
+  }
 }
 
 function showToast(msg) {
@@ -1081,8 +1201,6 @@ function statusLabel(s) {
 }
 
 /* Admin-only Analytics Tracker (Supabase real-time global stats + local cache fallback) */
-const SUPABASE_URL = "https://ebjoysuktdjevqepgzlf.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QP2SBLuFrPuJre2j0owDTA_mcW7HhZ5";
 const ANALYTICS_KEY = "danbi_stage_analytics_v1";
 const VISIT_SESSION_KEY = "danbi_stage_home_counted_v1";
 let remoteAnalyticsCache = null;
@@ -1265,6 +1383,7 @@ function reorderPostByDelta(postId, delta) {
   const [item] = posts.splice(idx, 1);
   posts.splice(nextIdx, 0, item);
   savePosts();
+  syncAllPostsToSupabase();
   currentSort = "custom";
   const sortEl = document.getElementById("archiveSort");
   if (sortEl) sortEl.value = "custom";
@@ -1281,6 +1400,7 @@ function reorderPostToTarget(srcId, targetId) {
   const [item] = posts.splice(srcIdx, 1);
   posts.splice(targetIdx, 0, item);
   savePosts();
+  syncAllPostsToSupabase();
   currentSort = "custom";
   const sortEl = document.getElementById("archiveSort");
   if (sortEl) sortEl.value = "custom";
@@ -1413,7 +1533,9 @@ function renderManage() {
       const target = posts.find(p => p.id === btn.dataset.toggleId);
       if (!target) return;
       target.status = target.status === "published" ? "private" : "published";
+      const idx = posts.indexOf(target);
       savePosts();
+      upsertPostToSupabase(target, idx >= 0 ? idx : 0);
       renderManage();
       renderArchive();
       showToast(`'${target.title}' 상태를 ${target.status === "published" ? "공개" : "비공개"}로 바꿨어요.`);
@@ -1431,6 +1553,7 @@ function renderManage() {
       if (!confirm(`'${target.title}' 게시물을 삭제할까요?`)) return;
       posts = posts.filter(p => p.id !== target.id);
       savePosts();
+      deletePostFromSupabase(target.id);
       renderManage();
       renderArchive();
       showToast("게시물을 삭제했어요.");
@@ -1929,6 +2052,7 @@ function submitPost(statusOverride) {
   if (vuInput) vuInput.value = "";
   renderThumbPicker();
   savePosts();
+  syncAllPostsToSupabase();
   navigate("manage");
 }
 
@@ -2059,3 +2183,4 @@ renderLineup("artistsPageGrid");
 renderArchive();
 renderManage();
 startCarousel();
+syncPostsFromSupabase();
