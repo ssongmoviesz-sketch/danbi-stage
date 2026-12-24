@@ -3353,8 +3353,11 @@ button.artist-circle:hover {
 .lp-active-card.is-poster-clean {
   width: auto;
   height: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   max-width: min(620px, calc(100% - 140px));
-  background: #040a14;
+  background: transparent;
 }
 
 .lp-active-card.is-poster-clean .lp-active-img {
@@ -3666,9 +3669,11 @@ button.artist-circle:hover {
   .lp-active-card {
     width: auto;
     height: auto;
+    min-width: 0;
+    min-height: 0;
     max-width: calc(100% - 88px);
     max-height: 248px;
-    border-radius: 18px;
+    border-radius: 16px;
     top: 124px;
     transform: translate(-50%, -50%);
   }
@@ -3680,8 +3685,11 @@ button.artist-circle:hover {
   .lp-active-card.is-poster-clean {
     width: auto;
     height: auto;
+    min-width: 0;
+    min-height: 0;
     max-width: calc(100% - 88px);
     max-height: 248px;
+    background: transparent;
   }
   .lp-active-center-btn {
     width: 48px;
