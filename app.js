@@ -351,7 +351,12 @@ function getFilteredArchivePosts() {
   } else if (currentSort === "title") {
     list.sort((a, b) => a.title.localeCompare(b.title, "ko"));
   }
-  // "custom" preserves the order arranged in 게시물 관리
+  // Always place pinned poster / poster post first on the LP wheel
+  list.sort((a, b) => {
+    const ap = (a.isPoster || a.type === "poster") ? 1 : 0;
+    const bp = (b.isPoster || b.type === "poster") ? 1 : 0;
+    return bp - ap;
+  });
   return list;
 }
 
@@ -402,7 +407,10 @@ function renderArchive() {
 
   const active = all[lpActiveIndex];
   const activeMeta = getThumb(active);
-  const activeBadge = active.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(12)}<span>현장 사진</span>`;
+  const isPosterCard = !!(active.isPoster || active.type === "poster");
+  const activeBadge = isPosterCard
+    ? "공연 포스터"
+    : (active.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(12)}<span>현장 사진</span>`);
 
   // Show up to 2 side discs on each side cleanly along the arc
   const sideSlots = [];
@@ -489,7 +497,7 @@ function renderArchive() {
             ? `<img src="${activeMeta.thumbSrc}" alt="${active.title}" class="lp-active-img" draggable="false" />`
             : `<div class="lp-active-fallback"></div>`}
           <div class="lp-active-scrim">
-            <span class="lp-active-pill">${activeBadge}</span>
+            <span class="lp-active-pill${isPosterCard ? " is-poster" : ""}">${activeBadge}</span>
             <div class="lp-active-center-btn">${active.type === "video" ? "▶" : PHOTO_ICON_SVG(22)}</div>
             <div class="lp-active-meta">
               <p class="lp-active-date">${active.date}${active.venue ? ` · ${active.venue}` : ""}</p>
@@ -1208,12 +1216,12 @@ function renderManage() {
             : `<div class="post-thumb-placeholder">${p.type === "video" ? "▶" : "▣"}</div>`
           }
           <div>
-            <div class="post-cell-title">${p.title}</div>
+            <div class="post-cell-title">${p.title}${(p.isPoster || p.type === "poster") ? ` <span class="poster-pin-badge">포스터</span>` : ""}</div>
             <div class="post-cell-venue">${p.venue || "미지정"}</div>
           </div>
         </div>
       </td>
-      <td>${p.type === "video" ? "▶ 공연 영상" : `<span class="inline-photo-badge">${PHOTO_ICON_SVG(13)}<span>현장 사진</span></span>`}</td>
+      <td>${p.type === "poster" ? `<span class="inline-photo-badge">${PHOTO_ICON_SVG(13)}<span>공연 포스터</span></span>` : (p.type === "video" ? "▶ 공연 영상" : `<span class="inline-photo-badge">${PHOTO_ICON_SVG(13)}<span>현장 사진</span></span>`)}</td>
       <td>${p.date}</td>
       <td><span class="views-cell" data-views-post-id="${p.id}">${(Number(todayPostViewsMap[p.id]) || 0).toLocaleString()} / <strong>${(Number(analytics.postTotal[p.id]) || 0).toLocaleString()}</strong></span></td>
       <td>
@@ -1442,6 +1450,8 @@ function startEdit(id) {
   document.getElementById("inputType").value = p.type;
   document.getElementById("inputMeta").value = p.meta || "";
   document.getElementById("inputDesc").value = p.desc || "";
+  const pinEl = document.getElementById("inputPinPoster");
+  if (pinEl) pinEl.checked = !!(p.isPoster || p.type === "poster");
   const vu = document.getElementById("inputVideoUrl");
   if (vu) vu.value = p.videoUrl || "";
   setRadio(p.status === "private" ? "private" : "published");
@@ -1751,32 +1761,46 @@ function submitPost(statusOverride) {
   const autoThumb = parsedVid?.thumbUrl || "";
   const cover = uploadedThumbDataUrl || uploadedImages[0] || autoThumb || "";
 
+  const pinPoster = !!(document.getElementById("inputPinPoster")?.checked || type === "poster");
+  if (pinPoster) {
+    posts.forEach(p => { p.isPoster = false; });
+  }
+
   if (editingId) {
-    const target = posts.find(p => p.id === editingId);
+    const idx = posts.findIndex(p => p.id === editingId);
+    const target = idx >= 0 ? posts[idx] : null;
     if (target) {
       const nextVideoUrl = finalVideoUrl || (rawVideoUrl === "" ? "" : target.videoUrl || "");
       Object.assign(target, {
         title, date, venue, type, meta, desc, status,
+        isPoster: pinPoster,
         videoUrl: nextVideoUrl,
         images: [...uploadedImages],
         image: cover || target.image,
         thumb: cover || target.thumb,
         preRenderedCard: cover ? false : target.preRenderedCard
       });
+      if (pinPoster && idx > 0) {
+        posts.splice(idx, 1);
+        posts.unshift(target);
+      }
     }
-    showToast("게시물을 수정했어요.");
+    showToast(pinPoster ? "공연 포스터로 맨 앞에 고정했어요!" : "게시물을 수정했어요.");
   } else {
-    posts.unshift({
+    const newPost = {
       id: "p_" + Date.now(),
       title, date, venue, type, meta, desc, status,
+      isPoster: pinPoster,
       videoUrl: finalVideoUrl,
       images: [...uploadedImages],
       image: cover,
       thumb: cover,
       preRenderedCard: false
-    });
-    showToast(status === "draft" ? "임시저장했어요." : "새 게시물을 올렸어요!");
+    };
+    posts.unshift(newPost);
+    showToast(status === "draft" ? "임시저장했어요." : (pinPoster ? "공연 포스터로 맨 앞에 올렸어요!" : "새 게시물을 올렸어요!"));
   }
+  if (pinPoster) lpActiveIndex = 0;
 
   uploadedVideoDataUrl = "";
   uploadedThumbDataUrl = "";
