@@ -1575,7 +1575,8 @@ img {
   pointer-events: none;
 }
 
-.artist-spot-team {
+.artist-spot-team,
+.artist-spot-role {
   color: #8fd0f5;
   font-size: 9.5px;
   font-weight: 700;
@@ -1583,7 +1584,8 @@ img {
   line-height: 1.15;
 }
 
-.artist-spot-card.is-center .artist-spot-team {
+.artist-spot-card.is-center .artist-spot-team,
+.artist-spot-card.is-center .artist-spot-role {
   color: #a9dcf9;
   font-size: 10.5px;
 }
@@ -1641,10 +1643,12 @@ img {
     top: calc(100% + 7px);
     gap: 1.5px;
   }
-  .artist-spot-team {
+  .artist-spot-team,
+  .artist-spot-role {
     font-size: 8px;
   }
-  .artist-spot-card.is-center .artist-spot-team {
+  .artist-spot-card.is-center .artist-spot-team,
+  .artist-spot-card.is-center .artist-spot-role {
     font-size: 8.5px;
   }
   .artist-spot-name {
