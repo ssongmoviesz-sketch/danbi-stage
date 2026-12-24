@@ -406,11 +406,17 @@ function renderArchive() {
     };
 
     if (isMobile) {
-      grid.classList.remove("is-paged");
-      grid.classList.add("is-wall");
-      grid.innerHTML = visible.map(renderCard).join("");
+      grid.classList.add("is-editorial-paged");
+      grid.classList.remove("is-wall", "is-paged");
+      const pages = [];
+      for (let i = 0; i < visible.length; i += 6) {
+        pages.push(visible.slice(i, i + 6));
+      }
+      grid.innerHTML = pages.map(chunk =>
+        `<div class="perf-page-editorial">${chunk.map(renderCard).join("")}</div>`
+      ).join("");
     } else {
-      grid.classList.remove("is-paged", "is-wall");
+      grid.classList.remove("is-editorial-paged", "is-paged", "is-wall");
       grid.innerHTML = visible.map(renderCard).join("");
     }
   }
@@ -430,11 +436,30 @@ function renderArchive() {
   const moreWrap = document.getElementById("moreBtnWrap");
   if (isMobile) {
     moreWrap.style.display = "none";
+    const totalPages = Math.ceil(all.length / 6);
     if (dotsWrap) {
-      dotsWrap.hidden = true;
-      dotsWrap.innerHTML = "";
+      if (totalPages > 1) {
+        dotsWrap.hidden = false;
+        dotsWrap.innerHTML = Array.from({ length: totalPages }, (_, i) =>
+          `<button type="button" class="archive-swipe-dot${i === 0 ? " active" : ""}" data-page="${i}" aria-label="${i + 1}페이지"></button>`
+        ).join("");
+        dotsWrap.querySelectorAll(".archive-swipe-dot").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const page = Number(btn.dataset.page);
+            grid.scrollTo({ left: page * (grid.clientWidth + 14), behavior: "smooth" });
+          });
+        });
+        grid.onscroll = () => {
+          const step = grid.clientWidth + 14;
+          const active = step > 0 ? Math.min(totalPages - 1, Math.max(0, Math.round(grid.scrollLeft / step))) : 0;
+          dotsWrap.querySelectorAll(".archive-swipe-dot").forEach((d, i) => d.classList.toggle("active", i === active));
+        };
+      } else {
+        dotsWrap.hidden = true;
+        dotsWrap.innerHTML = "";
+        grid.onscroll = null;
+      }
     }
-    grid.onscroll = null;
   } else {
     if (dotsWrap) {
       dotsWrap.hidden = true;
