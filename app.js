@@ -425,6 +425,21 @@ function renderArchive() {
   }
 }
 
+const videoPlayerModal = document.getElementById("videoPlayerModal");
+
+function closeCinemaModal() {
+  if (!videoPlayerModal) return;
+  videoPlayerModal.hidden = true;
+  const screen = document.getElementById("cinemaScreen");
+  if (screen) screen.innerHTML = "";
+  document.body.style.overflow = "";
+}
+
+document.getElementById("cinemaClose")?.addEventListener("click", closeCinemaModal);
+videoPlayerModal?.addEventListener("click", e => {
+  if (e.target === videoPlayerModal) closeCinemaModal();
+});
+
 function startInlineVideo(card, id) {
   const p = posts.find(x => x.id === id);
   if (!p) return;
@@ -436,34 +451,28 @@ function startInlineVideo(card, id) {
   recordPostView(id);
   if (isAdmin()) renderManageViewsOnly();
 
-  // Pause any other playing card so only one video plays at a time
-  document.querySelectorAll(".perf-card.is-playing").forEach(other => {
-    if (other !== card) {
-      renderArchive();
-    }
-  });
-
   let mediaHtml = "";
   if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "embed") {
     const sep = parsedVid.embedUrl.includes("?") ? "&" : "?";
     const autoUrl = parsedVid.kind === "embed" ? parsedVid.embedUrl : `${parsedVid.embedUrl}${sep}autoplay=1`;
-    mediaHtml = `<iframe class="inline-video-frame" src="${autoUrl}" title="${p.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    mediaHtml = `<iframe class="cinema-frame" src="${autoUrl}" title="${p.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
   } else if (parsedVid.kind === "file") {
-    mediaHtml = `<video class="inline-video-el" src="${parsedVid.src}" controls autoplay playsinline></video>`;
+    mediaHtml = `<video class="cinema-video" src="${parsedVid.src}" controls autoplay playsinline></video>`;
   } else {
     openModal(id);
     return;
   }
 
-  card.classList.add("is-playing");
-  card.innerHTML = `
-    ${mediaHtml}
-    <button type="button" class="inline-player-close" aria-label="썸네일로 돌아가기">×</button>
-  `;
-  card.querySelector(".inline-player-close")?.addEventListener("click", e => {
-    e.stopPropagation();
-    renderArchive();
-  });
+  const screen = document.getElementById("cinemaScreen");
+  const titleEl = document.getElementById("cinemaTitle");
+  const subEl = document.getElementById("cinemaSub");
+  if (!videoPlayerModal || !screen) return;
+
+  screen.innerHTML = mediaHtml;
+  if (titleEl) titleEl.textContent = p.title;
+  if (subEl) subEl.textContent = [p.date, p.venue].filter(Boolean).join(" · ");
+  videoPlayerModal.hidden = false;
+  document.body.style.overflow = "hidden";
 }
 
 window.addEventListener("resize", () => {
@@ -1547,6 +1556,8 @@ document.addEventListener("keydown", e => {
     if (e.key === "Escape") lightboxModal.hidden = true;
     if (e.key === "ArrowLeft") document.getElementById("lightboxPrev").click();
     if (e.key === "ArrowRight") document.getElementById("lightboxNext").click();
+  } else if (videoPlayerModal && !videoPlayerModal.hidden && e.key === "Escape") {
+    closeCinemaModal();
   } else if (!detailModal.hidden && e.key === "Escape") {
     detailModal.hidden = true;
   }

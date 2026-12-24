@@ -533,6 +533,18 @@
     <button class="lightbox-nav next" id="lightboxNext" aria-label="다음 사진">›</button>
   </div>
 
+  <!-- Centered Theater Video Modal -->
+  <div class="cinema-backdrop" id="videoPlayerModal" hidden>
+    <div class="cinema-dialog" role="dialog" aria-modal="true" aria-labelledby="cinemaTitle">
+      <button type="button" class="cinema-close" id="cinemaClose" aria-label="영상 닫기">×</button>
+      <div class="cinema-screen" id="cinemaScreen"></div>
+      <div class="cinema-meta">
+        <h3 class="cinema-title" id="cinemaTitle"></h3>
+        <p class="cinema-sub" id="cinemaSub"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Login Modal -->
   <div class="modal-backdrop" id="adminModal" hidden>
     <div class="modal-card admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
