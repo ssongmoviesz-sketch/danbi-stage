@@ -770,17 +770,17 @@ document.querySelectorAll(".filter-pill").forEach(btn => {
   });
 });
 
-document.getElementById("archiveSearch").addEventListener("input", e => {
+document.getElementById("archiveSearch")?.addEventListener("input", e => {
   currentSearch = e.target.value;
   renderArchive();
 });
 
-document.getElementById("archiveSort").addEventListener("change", e => {
+document.getElementById("archiveSort")?.addEventListener("change", e => {
   currentSort = e.target.value;
   renderArchive();
 });
 
-document.getElementById("toggleMoreBtn").addEventListener("click", () => {
+document.getElementById("toggleMoreBtn")?.addEventListener("click", () => {
   showAllCards = !showAllCards;
   renderArchive();
 });
