@@ -370,9 +370,10 @@ function renderArchive() {
   const visible = isMobile ? all : (showAllCards ? all : all.slice(0, limit));
 
   if (!visible.length) {
+    grid.classList.remove("is-paged");
     grid.innerHTML = `<div class="perf-empty">조건에 맞는 공연 기록이 없어요.</div>`;
   } else {
-    grid.innerHTML = visible.map(p => {
+    const renderCard = p => {
       if (p.preRenderedCard && p.image) {
         return `
           <article class="perf-card" data-post-id="${p.id}" aria-label="${p.title}">
@@ -402,7 +403,21 @@ function renderArchive() {
           </div>
         </article>
       `;
-    }).join("");
+    };
+
+    if (isMobile) {
+      grid.classList.add("is-paged");
+      const pages = [];
+      for (let i = 0; i < visible.length; i += 3) {
+        pages.push(visible.slice(i, i + 3));
+      }
+      grid.innerHTML = pages.map(chunk =>
+        `<div class="perf-page">${chunk.map(renderCard).join("")}</div>`
+      ).join("");
+    } else {
+      grid.classList.remove("is-paged");
+      grid.innerHTML = visible.map(renderCard).join("");
+    }
   }
 
   grid.querySelectorAll(".perf-card").forEach(card => {
@@ -430,11 +445,11 @@ function renderArchive() {
         dotsWrap.querySelectorAll(".archive-swipe-dot").forEach(btn => {
           btn.addEventListener("click", () => {
             const page = Number(btn.dataset.page);
-            grid.scrollTo({ left: page * (grid.clientWidth + 8), behavior: "smooth" });
+            grid.scrollTo({ left: page * (grid.clientWidth + 12), behavior: "smooth" });
           });
         });
         grid.onscroll = () => {
-          const step = grid.clientWidth + 8;
+          const step = grid.clientWidth + 12;
           const active = step > 0 ? Math.min(totalPages - 1, Math.max(0, Math.round(grid.scrollLeft / step))) : 0;
           dotsWrap.querySelectorAll(".archive-swipe-dot").forEach((d, i) => d.classList.toggle("active", i === active));
         };
