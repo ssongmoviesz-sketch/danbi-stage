@@ -452,12 +452,18 @@ function startInlineVideo(card, id) {
   if (isAdmin()) renderManageViewsOnly();
 
   let mediaHtml = "";
-  if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "embed") {
+  if (parsedVid.kind === "youtube") {
     const sep = parsedVid.embedUrl.includes("?") ? "&" : "?";
-    const autoUrl = parsedVid.kind === "embed" ? parsedVid.embedUrl : `${parsedVid.embedUrl}${sep}autoplay=1`;
-    mediaHtml = `<iframe class="cinema-frame" src="${autoUrl}" title="${p.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    const autoUrl = `${parsedVid.embedUrl}${sep}autoplay=1&mute=1&playsinline=1&enablejsapi=1`;
+    mediaHtml = `<iframe class="cinema-frame" src="${autoUrl}" title="${p.title}" allow="autoplay; encrypted-media; accelerometer; clipboard-write; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+  } else if (parsedVid.kind === "vimeo") {
+    const sep = parsedVid.embedUrl.includes("?") ? "&" : "?";
+    const autoUrl = `${parsedVid.embedUrl}${sep}autoplay=1&muted=1&playsinline=1`;
+    mediaHtml = `<iframe class="cinema-frame" src="${autoUrl}" title="${p.title}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  } else if (parsedVid.kind === "embed") {
+    mediaHtml = `<iframe class="cinema-frame" src="${parsedVid.embedUrl}" title="${p.title}" allow="autoplay; encrypted-media; accelerometer; clipboard-write; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
   } else if (parsedVid.kind === "file") {
-    mediaHtml = `<video class="cinema-video" src="${parsedVid.src}" controls autoplay playsinline></video>`;
+    mediaHtml = `<video class="cinema-video" src="${parsedVid.src}" controls autoplay playsinline preload="auto"></video>`;
   } else {
     openModal(id);
     return;
@@ -469,6 +475,16 @@ function startInlineVideo(card, id) {
   if (!videoPlayerModal || !screen) return;
 
   screen.innerHTML = mediaHtml;
+  const videoEl = screen.querySelector("video");
+  if (videoEl) {
+    const playPromise = videoEl.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+      });
+    }
+  }
   if (titleEl) titleEl.textContent = p.title;
   if (subEl) subEl.textContent = [p.date, p.venue].filter(Boolean).join(" · ");
   videoPlayerModal.hidden = false;
