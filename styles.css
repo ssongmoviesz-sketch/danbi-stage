@@ -2730,32 +2730,118 @@ button.artist-circle:hover {
   .artist-circle.xl { width: 220px; height: 220px; }
 }
 
+.archive-wall-viewport {
+  position: relative;
+}
+
+.archive-wall-fade {
+  display: none;
+}
+
 .archive-swipe-dots {
   display: none;
 }
 
 @media (max-width: 640px) {
-  .perf-grid.is-paged {
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding: 2px 0 8px;
+  .archive-wall-viewport {
+    position: relative;
+    overflow: hidden;
+    margin: 0 -20px;
   }
 
-  .perf-grid.is-paged::-webkit-scrollbar {
+  .archive-wall-fade {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 30px;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .archive-wall-fade.left {
+    left: 0;
+    background: linear-gradient(90deg, var(--bg-navy) 0%, rgba(10, 21, 35, 0) 100%);
+  }
+
+  .archive-wall-fade.right {
+    right: 0;
+    background: linear-gradient(270deg, var(--bg-navy) 0%, rgba(10, 21, 35, 0) 100%);
+  }
+
+  .perf-grid.is-wall {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, 114px);
+    grid-template-columns: none;
+    grid-auto-columns: 114px;
+    gap: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px 28px 10px;
+    justify-content: start;
+  }
+
+  .perf-grid.is-wall::-webkit-scrollbar {
     display: none;
   }
 
-  .perf-page {
-    flex: 0 0 100%;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
-    scroll-snap-align: start;
-    align-content: start;
+  .perf-grid.is-wall .perf-card {
+    width: 114px;
+    height: 114px;
+    aspect-ratio: 1 / 1;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .perf-grid.is-wall .perf-card-badge-overlay {
+    padding: 6px;
+    background: linear-gradient(180deg, rgba(10, 21, 35, 0.06) 0%, rgba(10, 21, 35, 0.04) 45%, rgba(10, 21, 35, 0.82) 100%);
+  }
+
+  .perf-grid.is-wall .perf-card-top {
+    justify-content: flex-start;
+  }
+
+  .perf-grid.is-wall .media-pill {
+    font-size: 8px;
+    padding: 2px 5px;
+    gap: 3px;
+  }
+
+  .perf-grid.is-wall .media-pill span {
+    display: none;
+  }
+
+  .perf-grid.is-wall .duration-pill {
+    display: none;
+  }
+
+  .perf-grid.is-wall .perf-play-center {
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+  }
+
+  .perf-grid.is-wall .perf-play-center svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .perf-grid.is-wall .perf-date,
+  .perf-grid.is-wall .perf-venue {
+    display: none;
+  }
+
+  .perf-grid.is-wall .perf-title {
+    font-size: 9.5px;
+    line-height: 1.2;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .archive-swipe-dots {
