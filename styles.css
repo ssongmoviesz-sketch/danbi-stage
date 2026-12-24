@@ -3305,29 +3305,36 @@ button.artist-circle:hover {
   text-overflow: ellipsis;
 }
 
-/* Center active elevated post card */
+/* Center active elevated post card — adapts cleanly to every image aspect ratio */
 .lp-active-card {
   position: absolute;
   left: 50%;
-  top: 0;
-  transform: translateX(-50%);
-  width: 244px;
-  height: 296px;
-  border-radius: 22px;
+  top: 148px;
+  transform: translate(-50%, -50%);
+  width: auto;
+  height: auto;
+  min-width: 148px;
+  min-height: 128px;
+  max-width: calc(100% - 92px);
+  max-height: 296px;
+  border-radius: 20px;
   overflow: hidden;
   border: 2px solid rgba(186, 230, 253, 0.72);
-  background: #0b1c32;
+  background: #040a14;
   box-shadow:
     0 20px 44px rgba(0, 0, 0, 0.62),
     0 0 0 5px rgba(56, 189, 248, 0.16),
     0 0 36px rgba(14, 165, 233, 0.35);
   z-index: 6;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.28s ease, box-shadow 0.28s ease;
 }
 
 .lp-active-card:hover {
-  transform: translateX(-50%) translateY(-4px);
+  transform: translate(-50%, calc(-50% - 4px));
   box-shadow:
     0 26px 50px rgba(0, 0, 0, 0.68),
     0 0 0 5px rgba(125, 211, 252, 0.26),
@@ -3335,22 +3342,26 @@ button.artist-circle:hover {
 }
 
 .lp-active-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: min(360px, calc(100vw - 116px));
+  max-height: 296px;
+  object-fit: contain;
   display: block;
 }
 
 .lp-active-card.is-poster-clean {
   width: auto;
+  height: auto;
   max-width: calc(100% - 92px);
   background: #040a14;
 }
 
 .lp-active-card.is-poster-clean .lp-active-img {
   width: auto;
-  max-width: 100%;
-  height: 100%;
+  height: auto;
+  max-width: min(360px, calc(100vw - 116px));
+  max-height: 296px;
   object-fit: contain;
 }
 
@@ -3651,15 +3662,24 @@ button.artist-circle:hover {
     transform-origin: 50% 292px;
   }
   .lp-active-card {
-    width: 192px;
-    height: 238px;
+    width: auto;
+    height: auto;
+    max-width: calc(100% - 88px);
+    max-height: 248px;
     border-radius: 18px;
-    top: 2px;
+    top: 124px;
+    transform: translate(-50%, -50%);
+  }
+  .lp-active-img,
+  .lp-active-card.is-poster-clean .lp-active-img {
+    max-width: calc(100vw - 112px);
+    max-height: 248px;
   }
   .lp-active-card.is-poster-clean {
     width: auto;
+    height: auto;
     max-width: calc(100% - 88px);
-    height: 248px;
+    max-height: 248px;
   }
   .lp-active-center-btn {
     width: 48px;
