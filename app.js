@@ -451,6 +451,7 @@ function startInlineVideo(card, id) {
   recordPostView(id);
   if (isAdmin()) renderManageViewsOnly();
 
+  const posterSrc = p.thumb || p.image || (parsedVid.thumbUrl || "");
   let mediaHtml = "";
   if (parsedVid.kind === "youtube") {
     const sep = parsedVid.embedUrl.includes("?") ? "&" : "?";
@@ -463,7 +464,7 @@ function startInlineVideo(card, id) {
   } else if (parsedVid.kind === "embed") {
     mediaHtml = `<iframe class="cinema-frame" src="${parsedVid.embedUrl}" title="${p.title}" allow="autoplay; encrypted-media; accelerometer; clipboard-write; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
   } else if (parsedVid.kind === "file") {
-    mediaHtml = `<video class="cinema-video" src="${parsedVid.src}" controls autoplay playsinline preload="auto"></video>`;
+    mediaHtml = `<video class="cinema-video" src="${parsedVid.src}" ${posterSrc ? `poster="${posterSrc}"` : ""} controls autoplay muted playsinline preload="auto"></video>`;
   } else {
     openModal(id);
     return;
@@ -477,13 +478,15 @@ function startInlineVideo(card, id) {
   screen.innerHTML = mediaHtml;
   const videoEl = screen.querySelector("video");
   if (videoEl) {
-    const playPromise = videoEl.play();
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
+    const tryPlay = () => {
+      videoEl.play().catch(() => {
         videoEl.muted = true;
         videoEl.play().catch(() => {});
       });
-    }
+    };
+    if (videoEl.readyState >= 2) tryPlay();
+    else videoEl.addEventListener("loadeddata", tryPlay, { once: true });
+    tryPlay();
   }
   if (titleEl) titleEl.textContent = p.title;
   if (subEl) subEl.textContent = [p.date, p.venue].filter(Boolean).join(" · ");
