@@ -1116,11 +1116,11 @@ function layoutArtistsCarousel() {
   const cards = artistsStage.querySelectorAll(".artist-spot-card");
 
   const sizes = isMobile
-    ? { 0: 162, 1: 122, 2: 86, 3: 64 }
-    : { 0: 276, 1: 212, 2: 146, 3: 108 };
+    ? { 0: 132, 1: 100, 2: 72, 3: 54 }
+    : { 0: 224, 1: 172, 2: 120, 3: 88 };
   const offsets = isMobile
-    ? { 0: 0, 1: 132, 2: 230, 3: 306 }
-    : { 0: 0, 1: 236, 2: 416, 3: 552 };
+    ? { 0: 0, 1: 110, 2: 194, 3: 258 }
+    : { 0: 0, 1: 196, 2: 344, 3: 458 };
 
   cards.forEach((card, i) => {
     let diff = i - artistActiveIdx;
