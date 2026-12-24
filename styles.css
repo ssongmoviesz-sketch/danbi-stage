@@ -3473,11 +3473,13 @@ button.artist-circle:hover {
 }
 
 .lp-nav-arrow.prev {
-  left: calc(50% - 178px);
+  left: 24px;
+  top: 192px;
 }
 
 .lp-nav-arrow.next {
-  right: calc(50% - 178px);
+  right: 24px;
+  top: 192px;
 }
 
 /* Inner curved LP label ring + interactive needle dial */
@@ -3696,10 +3698,12 @@ button.artist-circle:hover {
     font-size: 22px;
   }
   .lp-nav-arrow.prev {
-    left: calc(50% - 138px);
+    left: 6px;
+    top: 108px;
   }
   .lp-nav-arrow.next {
-    right: calc(50% - 138px);
+    right: 6px;
+    top: 108px;
   }
   .lp-label-hub {
     width: 264px;
