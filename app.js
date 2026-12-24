@@ -469,7 +469,7 @@ function renderArchive() {
 
       <div class="lp-disc-arena" id="lpDiscArena">
         <!-- Spinning vinyl record rim -->
-        <div class="lp-vinyl-bg" id="lpVinylBg" aria-hidden="true">
+        <div class="lp-vinyl-bg" id="lpVinylBg" style="transform: translateX(-50%) rotate(${lpVinylDeg}deg);" aria-hidden="true">
           <div class="lp-vinyl-grooves"></div>
           <div class="lp-vinyl-glow-arc"></div>
           <div class="lp-vinyl-sheen"></div>
@@ -496,15 +496,14 @@ function renderArchive() {
           ${activeMeta.thumbSrc
             ? `<img src="${activeMeta.thumbSrc}" alt="${active.title}" class="lp-active-img" draggable="false" />`
             : `<div class="lp-active-fallback"></div>`}
-          ${isPosterCard ? "" : `
-          <div class="lp-active-scrim">
+          <div class="lp-active-scrim"${isPosterCard ? ' style="display:none"' : ""}>
             <span class="lp-active-pill">${activeBadge}</span>
             <div class="lp-active-center-btn">${active.type === "video" ? "▶" : PHOTO_ICON_SVG(22)}</div>
             <div class="lp-active-meta">
               <p class="lp-active-date">${active.date}${active.venue ? ` · ${active.venue}` : ""}</p>
               <h3 class="lp-active-title">${active.title}</h3>
             </div>
-          </div>`}
+          </div>
         </article>
 
         <!-- Curved vinyl center label arc -->
@@ -631,8 +630,6 @@ function renderArchive() {
     const setSpinVisual = (deg, tiltDeg = 0) => {
       const bg = document.getElementById("lpVinylBg");
       if (bg) bg.style.transform = `translateX(-50%) rotate(${deg}deg)`;
-      const ring = grid.querySelector(".lp-wedge-ring");
-      if (ring) ring.style.transform = `translateX(-50%) rotate(${(deg * 0.14) % 360}deg)`;
       needleEl.style.setProperty("--needle-rot", `${Math.max(-52, Math.min(52, tiltDeg))}deg`);
     };
 
@@ -645,14 +642,19 @@ function renderArchive() {
       if (card) {
         card.dataset.postId = next.id;
         card.dataset.inlinePlay = nextMeta.canInlinePlay ? "1" : "0";
+        card.setAttribute("aria-label", `${next.title} 열기`);
         card.classList.toggle("is-poster-clean", isPosterNext);
         const img = card.querySelector(".lp-active-img");
         if (img && nextMeta.thumbSrc) img.src = nextMeta.thumbSrc;
         const scrim = card.querySelector(".lp-active-scrim");
         if (scrim) {
           scrim.style.display = isPosterNext ? "none" : "";
+          const pill = scrim.querySelector(".lp-active-pill");
+          const cbtn = scrim.querySelector(".lp-active-center-btn");
           const dt = scrim.querySelector(".lp-active-date");
           const tt = scrim.querySelector(".lp-active-title");
+          if (pill) pill.innerHTML = next.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(12)}<span>현장 사진</span>`;
+          if (cbtn) cbtn.innerHTML = next.type === "video" ? "▶" : PHOTO_ICON_SVG(22);
           if (dt) dt.textContent = `${next.date}${next.venue ? ` · ${next.venue}` : ""}`;
           if (tt) tt.textContent = next.title;
         }
