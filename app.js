@@ -413,8 +413,9 @@ function renderArchive() {
         pages.push(visible.slice(i, i + 6));
       }
       grid.innerHTML = pages.map(chunk =>
-        `<div class="perf-page-editorial">${chunk.map(renderCard).join("")}</div>`
+        `<div class="perf-page-editorial" data-layout="${editorialLayoutVariant}">${chunk.map(renderCard).join("")}</div>`
       ).join("");
+      bindEditorialPause(grid);
     } else {
       grid.classList.remove("is-editorial-paged", "is-paged", "is-wall");
       grid.innerHTML = visible.map(renderCard).join("");
@@ -544,6 +545,37 @@ function startInlineVideo(card, id) {
   videoPlayerModal.hidden = false;
   document.body.style.overflow = "hidden";
 }
+
+let editorialLayoutVariant = 0;
+let editorialLayoutTimer = null;
+let editorialPaused = false;
+
+function startEditorialMotion() {
+  if (editorialLayoutTimer) clearInterval(editorialLayoutTimer);
+  editorialLayoutTimer = setInterval(() => {
+    if (editorialPaused || window.innerWidth > 640) return;
+    if (document.hidden) return;
+    if ((videoPlayerModal && !videoPlayerModal.hidden) || (detailModal && !detailModal.hidden)) return;
+    editorialLayoutVariant = (editorialLayoutVariant + 1) % 3;
+    document.querySelectorAll(".perf-page-editorial").forEach(page => {
+      page.dataset.layout = String(editorialLayoutVariant);
+    });
+  }, 6500);
+}
+
+function bindEditorialPause(grid) {
+  if (!grid || grid.dataset.motionBound) return;
+  grid.dataset.motionBound = "1";
+  const pauseBriefly = () => {
+    editorialPaused = true;
+    clearTimeout(grid._resumeTimer);
+    grid._resumeTimer = setTimeout(() => { editorialPaused = false; }, 5000);
+  };
+  grid.addEventListener("touchstart", pauseBriefly, { passive: true });
+  grid.addEventListener("pointerdown", pauseBriefly, { passive: true });
+}
+
+startEditorialMotion();
 
 window.addEventListener("resize", () => {
   const isDesktop = window.innerWidth > 640;
