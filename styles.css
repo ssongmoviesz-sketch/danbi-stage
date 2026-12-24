@@ -1452,18 +1452,18 @@ img {
 
 /* ARTISTS dark collage */
 .artists-dark-section {
-  padding: 68px 0 64px;
+  padding: 36px 0 34px;
   overflow: hidden;
   border-top: 1px solid rgba(86, 135, 165, 0.16);
 }
 
 .page-artists-hero {
-  padding-top: 64px;
+  padding-top: 40px;
 }
 
 .artists-head {
   text-align: center;
-  margin-bottom: 36px;
+  margin-bottom: 14px;
 }
 
 .eyebrow {
@@ -1485,7 +1485,7 @@ img {
 .artists-carousel-wrap {
   position: relative;
   width: 100%;
-  height: 392px;
+  height: 300px;
   overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
@@ -1523,7 +1523,7 @@ img {
 
 .artist-spot-card {
   position: absolute;
-  top: 46%;
+  top: 42%;
   left: 50%;
   border: none;
   background: transparent;
@@ -1628,8 +1628,14 @@ img {
 .artists-nav.next { right: 18px; }
 
 @media (max-width: 640px) {
+  .artists-dark-section {
+    padding: 28px 0 26px;
+  }
+  .artists-head {
+    margin-bottom: 10px;
+  }
   .artists-carousel-wrap {
-    height: 274px;
+    height: 204px;
   }
   .artist-spot-meta {
     top: calc(100% + 7px);
