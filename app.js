@@ -668,23 +668,20 @@ function renderArchive() {
 
     const startInertiaSpin = (initialVelDegPerFrame) => {
       stopLpSpin();
-      let vel = initialVelDegPerFrame;
-      // Guarantee snappy fast spin speed
-      if (Math.abs(vel) < 10) vel = (vel < 0 ? -1 : 1) * 18;
-      vel = Math.max(-46, Math.min(46, vel));
+      let vel = Math.max(-38, Math.min(38, initialVelDegPerFrame));
       stepAccum = 0;
 
       const step = () => {
         lpVinylDeg += vel;
         stepAccum += vel;
-        if (Math.abs(stepAccum) >= 42) {
+        if (Math.abs(stepAccum) >= 44) {
           const dir = stepAccum > 0 ? 1 : -1;
-          stepAccum -= dir * 42;
+          stepAccum -= dir * 44;
           updateActiveDuringSpin(lpActiveIndex + dir);
         }
-        setSpinVisual(lpVinylDeg, vel * 0.9);
-        vel *= 0.955; // smooth turntable friction
-        if (Math.abs(vel) > 0.65) {
+        setSpinVisual(lpVinylDeg, vel * 0.7);
+        vel *= 0.88; // responsive friction so it settles right where expected
+        if (Math.abs(vel) > 1.2) {
           lpSpinRaf = requestAnimationFrame(step);
         } else {
           lpSpinRaf = null;
@@ -715,7 +712,9 @@ function renderArchive() {
       const deltaDeg = dx * 1.45;
       lpVinylDeg += deltaDeg;
       stepAccum += deltaDeg;
-      velocity = (deltaDeg / dt) * 16.6;
+      // Blend velocity smoothly so pausing finger zeroes velocity cleanly
+      const instVel = (deltaDeg / dt) * 16.6;
+      velocity = velocity * 0.35 + instVel * 0.65;
       if (Math.abs(stepAccum) >= 44) {
         const dir = stepAccum > 0 ? 1 : -1;
         stepAccum -= dir * 44;
@@ -731,11 +730,19 @@ function renderArchive() {
       if (!dragging) return;
       dragging = false;
       hubEl.classList.remove("is-spinning");
+      const pauseMs = performance.now() - lastT;
       if (!moved) {
-        // Quick tap on blue arrow -> burst fast spin!
-        startInertiaSpin(24 + Math.random() * 14);
+        // Quick tap on blue arrow -> move smoothly to next item
+        lpActiveIndex = mod(lpActiveIndex + 1, all.length);
+        spinVinylPulse(1);
+        renderArchive();
+      } else if (pauseMs > 80 || Math.abs(velocity) < 6) {
+        // User stopped or dragged slowly -> lock RIGHT ON the current center post!
+        setSpinVisual(lpVinylDeg, 0);
+        renderArchive();
       } else {
-        startInertiaSpin(velocity * 1.35);
+        // Fast flick -> glide smoothly with natural inertia
+        startInertiaSpin(velocity * 0.9);
       }
     };
 
