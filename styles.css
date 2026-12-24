@@ -3309,10 +3309,10 @@ button.artist-circle:hover {
 .lp-active-card {
   position: absolute;
   left: 50%;
-  top: 6px;
+  top: 0;
   transform: translateX(-50%);
-  width: 248px;
-  height: 318px;
+  width: 244px;
+  height: 296px;
   border-radius: 22px;
   overflow: hidden;
   border: 2px solid rgba(186, 230, 253, 0.72);
@@ -3478,30 +3478,30 @@ button.artist-circle:hover {
 .lp-label-svg {
   position: absolute;
   left: 50%;
-  top: -12px;
-  width: 310px;
-  height: 130px;
+  top: 10px;
+  width: 296px;
+  height: 120px;
   transform: translateX(-50%);
   overflow: visible;
 }
 
 .lp-arc-text {
   fill: #e0f2fe;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.22em;
 }
 
 .lp-hub-needle {
   position: absolute;
   left: 50%;
-  top: 2px;
+  top: 18px;
   width: 0;
   height: 0;
   transform: translateX(-50%);
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-bottom: 22px solid #7dd3fc;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 18px solid #7dd3fc;
   filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.9));
 }
 
@@ -3547,10 +3547,10 @@ button.artist-circle:hover {
     transform-origin: 50% 292px;
   }
   .lp-active-card {
-    width: 196px;
-    height: 256px;
+    width: 192px;
+    height: 238px;
     border-radius: 18px;
-    top: 8px;
+    top: 2px;
   }
   .lp-active-center-btn {
     width: 48px;
@@ -3578,12 +3578,12 @@ button.artist-circle:hover {
     bottom: -98px;
   }
   .lp-label-svg {
-    width: 244px;
-    top: -10px;
+    width: 232px;
+    top: 8px;
   }
   .lp-arc-text {
-    font-size: 9.5px;
-    letter-spacing: 0.18em;
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
   }
   .lp-hint {
     font-size: 11px;
