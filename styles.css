@@ -3469,7 +3469,7 @@ button.artist-circle:hover {
   right: calc(50% - 178px);
 }
 
-/* Inner curved LP label ring + needle indicator */
+/* Inner curved LP label ring + interactive needle dial */
 .lp-label-hub {
   position: absolute;
   left: 50%;
@@ -3485,7 +3485,17 @@ button.artist-circle:hover {
     0 0 26px rgba(56, 189, 248, 0.65),
     inset 0 0 18px rgba(125, 211, 252, 0.35);
   z-index: 7;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.lp-label-hub.is-spinning {
+  cursor: grabbing;
+  box-shadow:
+    0 0 38px rgba(56, 189, 248, 0.92),
+    inset 0 0 26px rgba(125, 211, 252, 0.55);
 }
 
 .lp-label-svg {
@@ -3496,6 +3506,7 @@ button.artist-circle:hover {
   height: 120px;
   transform: translateX(-50%);
   overflow: visible;
+  pointer-events: none;
 }
 
 .lp-arc-text {
@@ -3511,11 +3522,34 @@ button.artist-circle:hover {
   top: 18px;
   width: 0;
   height: 0;
-  transform: translateX(-50%);
-  border-left: 7px solid transparent;
-  border-right: 7px solid transparent;
-  border-bottom: 18px solid #7dd3fc;
-  filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.9));
+  padding: 0;
+  background: none;
+  border: none;
+  transform: translateX(-50%) rotate(var(--needle-rot, 0deg));
+  transform-origin: 50% 100px;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 22px solid #7dd3fc;
+  filter: drop-shadow(0 0 10px rgba(125, 211, 252, 0.95));
+  cursor: grab;
+  pointer-events: auto;
+  transition: filter 0.18s ease, border-bottom-color 0.18s ease;
+}
+
+.lp-hub-needle::after {
+  content: "";
+  position: absolute;
+  left: -28px;
+  top: -16px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+
+.lp-hub-needle:hover,
+.lp-label-hub.is-spinning .lp-hub-needle {
+  border-bottom-color: #e0f2fe;
+  filter: drop-shadow(0 0 16px rgba(56, 189, 248, 1));
 }
 
 .lp-hint {

@@ -508,7 +508,7 @@ function renderArchive() {
         </article>
 
         <!-- Curved vinyl center label arc -->
-        <div class="lp-label-hub" aria-hidden="true">
+        <div class="lp-label-hub" id="lpLabelHub" role="slider" aria-label="LP 빠른 회전 다이얼" tabindex="0">
           <svg viewBox="0 0 360 150" class="lp-label-svg">
             <defs>
               <path id="lpTextArc" d="M 38 142 A 142 142 0 0 1 322 142" />
@@ -519,11 +519,11 @@ function renderArchive() {
               </textPath>
             </text>
           </svg>
-          <div class="lp-hub-needle"></div>
+          <button type="button" class="lp-hub-needle" id="lpHubNeedle" aria-label="파란 화살표를 돌리거나 눌러서 빠르게 회전"></button>
         </div>
       </div>
 
-      <p class="lp-hint">좌우로 LP판을 돌려 선택하세요 · 가운데 탭하면 재생</p>
+      <p class="lp-hint">좌우로 넘기거나 파란 화살표를 돌려 빠르게 회전하세요</p>
     </div>
   `;
 
@@ -612,6 +612,149 @@ function renderArchive() {
     });
   }
 
+  // Interactive blue needle / dial hub -> fast turntable spin with inertia
+  const hubEl = document.getElementById("lpLabelHub");
+  const needleEl = document.getElementById("lpHubNeedle");
+  if (hubEl && needleEl && all.length > 1) {
+    let dragging = false;
+    let moved = false;
+    let lastX = 0;
+    let lastT = 0;
+    let velocity = 0;
+    let stepAccum = 0;
+
+    const getCenter = () => {
+      const r = hubEl.getBoundingClientRect();
+      return { cx: r.left + r.width / 2, cy: r.top + r.height * 0.56 };
+    };
+
+    const setSpinVisual = (deg, tiltDeg = 0) => {
+      const bg = document.getElementById("lpVinylBg");
+      if (bg) bg.style.transform = `translateX(-50%) rotate(${deg}deg)`;
+      const ring = grid.querySelector(".lp-wedge-ring");
+      if (ring) ring.style.transform = `translateX(-50%) rotate(${(deg * 0.14) % 360}deg)`;
+      needleEl.style.setProperty("--needle-rot", `${Math.max(-52, Math.min(52, tiltDeg))}deg`);
+    };
+
+    const updateActiveDuringSpin = (idx) => {
+      lpActiveIndex = mod(idx, all.length);
+      const next = all[lpActiveIndex];
+      const nextMeta = getThumb(next);
+      const isPosterNext = !!(next.isPoster || next.type === "poster");
+      const card = grid.querySelector(".lp-active-card");
+      if (card) {
+        card.dataset.postId = next.id;
+        card.dataset.inlinePlay = nextMeta.canInlinePlay ? "1" : "0";
+        card.classList.toggle("is-poster-clean", isPosterNext);
+        const img = card.querySelector(".lp-active-img");
+        if (img && nextMeta.thumbSrc) img.src = nextMeta.thumbSrc;
+        const scrim = card.querySelector(".lp-active-scrim");
+        if (scrim) {
+          scrim.style.display = isPosterNext ? "none" : "";
+          const dt = scrim.querySelector(".lp-active-date");
+          const tt = scrim.querySelector(".lp-active-title");
+          if (dt) dt.textContent = `${next.date}${next.venue ? ` · ${next.venue}` : ""}`;
+          if (tt) tt.textContent = next.title;
+        }
+      }
+      if (dotsWrap) {
+        dotsWrap.querySelectorAll(".archive-swipe-dot").forEach((d, i) => {
+          d.classList.toggle("active", i === lpActiveIndex);
+        });
+      }
+    };
+
+    const startInertiaSpin = (initialVelDegPerFrame) => {
+      stopLpSpin();
+      let vel = initialVelDegPerFrame;
+      // Guarantee snappy fast spin speed
+      if (Math.abs(vel) < 10) vel = (vel < 0 ? -1 : 1) * 18;
+      vel = Math.max(-46, Math.min(46, vel));
+      stepAccum = 0;
+
+      const step = () => {
+        lpVinylDeg += vel;
+        stepAccum += vel;
+        if (Math.abs(stepAccum) >= 42) {
+          const dir = stepAccum > 0 ? 1 : -1;
+          stepAccum -= dir * 42;
+          updateActiveDuringSpin(lpActiveIndex + dir);
+        }
+        setSpinVisual(lpVinylDeg, vel * 0.9);
+        vel *= 0.955; // smooth turntable friction
+        if (Math.abs(vel) > 0.65) {
+          lpSpinRaf = requestAnimationFrame(step);
+        } else {
+          lpSpinRaf = null;
+          setSpinVisual(lpVinylDeg, 0);
+          renderArchive();
+        }
+      };
+      lpSpinRaf = requestAnimationFrame(step);
+    };
+
+    const onStart = (clientX, clientY) => {
+      stopLpSpin();
+      dragging = true;
+      moved = false;
+      lastX = clientX;
+      lastT = performance.now();
+      velocity = 0;
+      stepAccum = 0;
+      hubEl.classList.add("is-spinning");
+    };
+
+    const onMove = (clientX, clientY) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dx = clientX - lastX;
+      const dt = Math.max(8, now - lastT);
+      if (Math.abs(dx) > 2) moved = true;
+      const deltaDeg = dx * 1.45;
+      lpVinylDeg += deltaDeg;
+      stepAccum += deltaDeg;
+      velocity = (deltaDeg / dt) * 16.6;
+      if (Math.abs(stepAccum) >= 44) {
+        const dir = stepAccum > 0 ? 1 : -1;
+        stepAccum -= dir * 44;
+        updateActiveDuringSpin(lpActiveIndex + dir);
+      }
+      const { cx } = getCenter();
+      setSpinVisual(lpVinylDeg, (clientX - cx) * 0.35);
+      lastX = clientX;
+      lastT = now;
+    };
+
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      hubEl.classList.remove("is-spinning");
+      if (!moved) {
+        // Quick tap on blue arrow -> burst fast spin!
+        startInertiaSpin(24 + Math.random() * 14);
+      } else {
+        startInertiaSpin(velocity * 1.35);
+      }
+    };
+
+    hubEl.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      hubEl.setPointerCapture?.(e.pointerId);
+      onStart(e.clientX, e.clientY);
+    });
+    hubEl.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      e.stopPropagation();
+      onMove(e.clientX, e.clientY);
+    });
+    hubEl.addEventListener("pointerup", e => {
+      if (!dragging) return;
+      e.stopPropagation();
+      onEnd();
+    });
+    hubEl.addEventListener("pointercancel", () => onEnd());
+  }
+
   // Dots indicator below
   if (dotsWrap) {
     if (all.length > 1) {
@@ -654,7 +797,15 @@ function renderArchive() {
 }
 
 let lpVinylDeg = 0;
+let lpSpinRaf = null;
+function stopLpSpin() {
+  if (lpSpinRaf) {
+    cancelAnimationFrame(lpSpinRaf);
+    lpSpinRaf = null;
+  }
+}
 function spinVinylPulse(dir = 1) {
+  stopLpSpin();
   lpVinylDeg += dir * 28;
   requestAnimationFrame(() => {
     const bg = document.getElementById("lpVinylBg");
