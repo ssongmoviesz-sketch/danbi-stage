@@ -522,7 +522,7 @@ function renderArchive() {
         </div>
       </div>
 
-      <p class="lp-hint">좌우로 넘기거나 파란 화살표를 돌려 빠르게 회전하세요</p>
+      <p class="lp-hint">좌우로 돌리면 중앙에 온 게시물이 그대로 유지돼요 · 가운데 탭하면 열기</p>
     </div>
   `;
 
@@ -611,30 +611,27 @@ function renderArchive() {
     });
   }
 
-  // Interactive blue needle / dial hub -> fast turntable spin with inertia
+  // Interactive blue needle / dial hub -> exact 1:1 stepping like ARTISTS carousel (zero overshoot!)
   const hubEl = document.getElementById("lpLabelHub");
   const needleEl = document.getElementById("lpHubNeedle");
   if (hubEl && needleEl && all.length > 1) {
     let dragging = false;
     let moved = false;
     let lastX = 0;
-    let lastT = 0;
-    let velocity = 0;
-    let stepAccum = 0;
+    let dragAccum = 0;
+    const STEP_PX = 44;
 
     const getCenter = () => {
       const r = hubEl.getBoundingClientRect();
-      return { cx: r.left + r.width / 2, cy: r.top + r.height * 0.56 };
+      return { cx: r.left + r.width / 2 };
     };
 
-    const setSpinVisual = (deg, tiltDeg = 0) => {
-      const bg = document.getElementById("lpVinylBg");
-      if (bg) bg.style.transform = `translateX(-50%) rotate(${deg}deg)`;
-      needleEl.style.setProperty("--needle-rot", `${Math.max(-52, Math.min(52, tiltDeg))}deg`);
+    const setNeedleTilt = (tiltDeg) => {
+      needleEl.style.setProperty("--needle-rot", `${Math.max(-44, Math.min(44, tiltDeg))}deg`);
     };
 
-    const updateActiveDuringSpin = (idx) => {
-      lpActiveIndex = mod(idx, all.length);
+    const updateCenterInPlace = (nextIdx) => {
+      lpActiveIndex = mod(nextIdx, all.length);
       const next = all[lpActiveIndex];
       const nextMeta = getThumb(next);
       const isPosterNext = !!(next.isPoster || next.type === "poster");
@@ -659,6 +656,13 @@ function renderArchive() {
           if (tt) tt.textContent = next.title;
         }
       }
+      // Update side wedge cards cleanly around the new center index
+      const total = all.length;
+      grid.querySelectorAll(".lp-wedge-item").forEach(btn => {
+        const curIdx = Number(btn.dataset.lpIdx);
+        // keep offset relative to new active index synced on release
+        if (curIdx === lpActiveIndex) btn.classList.add("is-current");
+      });
       if (dotsWrap) {
         dotsWrap.querySelectorAll(".archive-swipe-dot").forEach((d, i) => {
           d.classList.toggle("active", i === lpActiveIndex);
@@ -666,102 +670,58 @@ function renderArchive() {
       }
     };
 
-    const startInertiaSpin = (initialVelDegPerFrame) => {
-      stopLpSpin();
-      let vel = Math.max(-38, Math.min(38, initialVelDegPerFrame));
-      stepAccum = 0;
-
-      const step = () => {
-        lpVinylDeg += vel;
-        stepAccum += vel;
-        if (Math.abs(stepAccum) >= 44) {
-          const dir = stepAccum > 0 ? 1 : -1;
-          stepAccum -= dir * 44;
-          updateActiveDuringSpin(lpActiveIndex + dir);
-        }
-        setSpinVisual(lpVinylDeg, vel * 0.7);
-        vel *= 0.88; // responsive friction so it settles right where expected
-        if (Math.abs(vel) > 1.2) {
-          lpSpinRaf = requestAnimationFrame(step);
-        } else {
-          lpSpinRaf = null;
-          setSpinVisual(lpVinylDeg, 0);
-          renderArchive();
-        }
-      };
-      lpSpinRaf = requestAnimationFrame(step);
-    };
-
-    const onStart = (clientX, clientY) => {
-      stopLpSpin();
-      dragging = true;
-      moved = false;
-      lastX = clientX;
-      lastT = performance.now();
-      velocity = 0;
-      stepAccum = 0;
-      hubEl.classList.add("is-spinning");
-    };
-
-    const onMove = (clientX, clientY) => {
-      if (!dragging) return;
-      const now = performance.now();
-      const dx = clientX - lastX;
-      const dt = Math.max(8, now - lastT);
-      if (Math.abs(dx) > 2) moved = true;
-      const deltaDeg = dx * 1.45;
-      lpVinylDeg += deltaDeg;
-      stepAccum += deltaDeg;
-      // Blend velocity smoothly so pausing finger zeroes velocity cleanly
-      const instVel = (deltaDeg / dt) * 16.6;
-      velocity = velocity * 0.35 + instVel * 0.65;
-      if (Math.abs(stepAccum) >= 44) {
-        const dir = stepAccum > 0 ? 1 : -1;
-        stepAccum -= dir * 44;
-        updateActiveDuringSpin(lpActiveIndex + dir);
-      }
-      const { cx } = getCenter();
-      setSpinVisual(lpVinylDeg, (clientX - cx) * 0.35);
-      lastX = clientX;
-      lastT = now;
-    };
-
-    const onEnd = () => {
-      if (!dragging) return;
-      dragging = false;
-      hubEl.classList.remove("is-spinning");
-      const pauseMs = performance.now() - lastT;
-      if (!moved) {
-        // Quick tap on blue arrow -> move smoothly to next item
-        lpActiveIndex = mod(lpActiveIndex + 1, all.length);
-        spinVinylPulse(1);
-        renderArchive();
-      } else if (pauseMs > 80 || Math.abs(velocity) < 6) {
-        // User stopped or dragged slowly -> lock RIGHT ON the current center post!
-        setSpinVisual(lpVinylDeg, 0);
-        renderArchive();
-      } else {
-        // Fast flick -> glide smoothly with natural inertia
-        startInertiaSpin(velocity * 0.9);
-      }
-    };
-
     hubEl.addEventListener("pointerdown", e => {
       e.stopPropagation();
+      stopLpSpin();
       hubEl.setPointerCapture?.(e.pointerId);
-      onStart(e.clientX, e.clientY);
+      dragging = true;
+      moved = false;
+      lastX = e.clientX;
+      dragAccum = 0;
+      hubEl.classList.add("is-spinning");
     });
+
     hubEl.addEventListener("pointermove", e => {
       if (!dragging) return;
       e.stopPropagation();
-      onMove(e.clientX, e.clientY);
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      if (Math.abs(dx) > 1) moved = true;
+      dragAccum += dx;
+      lpVinylDeg += dx * 1.1;
+      const bg = document.getElementById("lpVinylBg");
+      if (bg) bg.style.transform = `translateX(-50%) rotate(${lpVinylDeg}deg)`;
+      const { cx } = getCenter();
+      setNeedleTilt((e.clientX - cx) * 0.3);
+
+      // Step cleanly 1 card at a time right under the finger
+      while (Math.abs(dragAccum) >= STEP_PX) {
+        const dir = dragAccum < 0 ? 1 : -1;
+        dragAccum += dir * STEP_PX;
+        updateCenterInPlace(lpActiveIndex + dir);
+      }
     });
+
+    const finishDial = () => {
+      if (!dragging) return;
+      dragging = false;
+      hubEl.classList.remove("is-spinning");
+      setNeedleTilt(0);
+      if (!moved) {
+        // Quick tap on blue arrow -> advance exactly 1 post
+        lpActiveIndex = mod(lpActiveIndex + 1, all.length);
+        spinVinylPulse(1);
+      }
+      // Lock exactly on lpActiveIndex (ZERO overshoot, side wedges re-synced cleanly!)
+      renderArchive();
+    };
+
     hubEl.addEventListener("pointerup", e => {
       if (!dragging) return;
       e.stopPropagation();
-      onEnd();
+      finishDial();
     });
-    hubEl.addEventListener("pointercancel", () => onEnd());
+    hubEl.addEventListener("pointercancel", finishDial);
   }
 
   // Dots indicator below
