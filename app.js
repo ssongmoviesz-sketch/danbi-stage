@@ -642,7 +642,7 @@ function renderArchive() {
         </div>
       </div>
 
-      <p class="lp-hint">좌우로 돌리면 중앙에 온 게시물이 그대로 유지돼요 · 가운데 탭하면 열기</p>
+      <p class="lp-hint">좌우로 돌리면 다양한 사진 영상을 볼 수 있어요. 가운데 탭하면 열려요.</p>
     </div>
   `;
 
