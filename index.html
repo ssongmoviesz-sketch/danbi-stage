@@ -363,7 +363,26 @@
               <div class="field-group" style="margin-bottom: 14px;">
                 <label class="field-label" for="inputVideoUrl">영상 링크 (유튜브 · Shorts · Vimeo · MP4)</label>
                 <input id="inputVideoUrl" class="field-input" type="url" placeholder="https://youtu.be/... 또는 https://www.youtube.com/watch?v=..." />
-                <p class="field-hint" style="margin-top: 6px;">유튜브 링크를 넣으면 썸네일이 자동 등록되고, 클릭 시 바로 재생돼요. (긴 영상 추천)</p>
+                <p class="field-hint" style="margin-top: 6px;">유튜브 링크를 넣으면 썸네일이 자동 등록되고, 홈 카드에서 바로 재생할 수 있어요.</p>
+              </div>
+
+              <div class="thumb-picker-box" id="thumbPickerBox">
+                <div class="thumb-picker-preview" id="thumbPickerPreview">
+                  <img id="thumbPreviewImg" alt="선택된 썸네일 미리보기" hidden />
+                  <span class="thumb-preview-empty" id="thumbPreviewEmpty">썸네일 미선택</span>
+                </div>
+                <div class="thumb-picker-info">
+                  <p class="thumb-picker-title">대표 썸네일 (홈 화면 표시)</p>
+                  <p class="thumb-picker-desc">원하는 이미지를 직접 고르거나, 유튜브 기본 썸네일을 그대로 쓸 수 있어요.</p>
+                  <div class="thumb-picker-actions">
+                    <label class="btn-outline-sm thumb-upload-label">
+                      <input type="file" id="inputThumbFile" accept="image/*" hidden />
+                      썸네일 이미지 선택
+                    </label>
+                    <button type="button" class="btn-outline-sm" id="btnUseYtThumb" hidden>유튜브 썸네일 사용</button>
+                    <button type="button" class="btn-thumb-clear" id="btnClearThumb" hidden>초기화</button>
+                  </div>
+                </div>
               </div>
 
               <label class="upload-dropzone" id="uploadDropzone">

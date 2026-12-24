@@ -378,17 +378,20 @@ function renderArchive() {
           </article>
         `;
       }
+      const parsedVid = p.type === "video" ? parseVideoUrl(p.videoUrl) : null;
+      const canInlinePlay = !!(parsedVid && (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo" || parsedVid.kind === "file"));
+      const thumbSrc = p.thumb || p.image || (parsedVid?.thumbUrl || "");
       const badgeLabel = p.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(13)}<span>현장 사진</span>`;
-      const bgStyle = p.image ? "" : `style="background: linear-gradient(145deg, #163350, #0c1d30)"`;
+      const bgStyle = thumbSrc ? "" : `style="background: linear-gradient(145deg, #163350, #0c1d30)"`;
       return `
-        <article class="perf-card" data-post-id="${p.id}" ${bgStyle} aria-label="${p.title}">
-          ${p.image ? `<img src="${p.image}" alt="${p.title}" class="perf-card-img" />` : ""}
+        <article class="perf-card${canInlinePlay ? " is-inline-video" : ""}" data-post-id="${p.id}" data-inline-play="${canInlinePlay ? "1" : "0"}" ${bgStyle} aria-label="${p.title}">
+          ${thumbSrc ? `<img src="${thumbSrc}" alt="${p.title}" class="perf-card-img" />` : ""}
           <div class="perf-card-badge-overlay">
             <div class="perf-card-top">
               <span class="media-pill">${badgeLabel}</span>
               ${p.meta ? `<span class="duration-pill">${p.meta}</span>` : ""}
             </div>
-            <div class="perf-play-center">${p.type === "video" ? "▶" : PHOTO_ICON_SVG(20)}</div>
+            <div class="perf-play-center" ${canInlinePlay ? `role="button" aria-label="${p.title} 바로 재생"` : ""}>${p.type === "video" ? "▶" : PHOTO_ICON_SVG(20)}</div>
             <div class="perf-card-bottom">
               <p class="perf-date">${p.date}</p>
               <h3 class="perf-title">${p.title}</h3>
@@ -401,7 +404,15 @@ function renderArchive() {
   }
 
   grid.querySelectorAll(".perf-card").forEach(card => {
-    card.addEventListener("click", () => openModal(card.dataset.postId));
+    card.addEventListener("click", e => {
+      if (card.classList.contains("is-playing")) return;
+      const id = card.dataset.postId;
+      if (card.dataset.inlinePlay === "1") {
+        startInlineVideo(card, id);
+        return;
+      }
+      openModal(id);
+    });
   });
 
   const moreWrap = document.getElementById("moreBtnWrap");
@@ -412,6 +423,47 @@ function renderArchive() {
     document.getElementById("toggleMoreLabel").textContent = showAllCards ? "영상 접기" : "영상 더보기";
     document.getElementById("toggleMoreIcon").style.transform = showAllCards ? "rotate(180deg)" : "rotate(0deg)";
   }
+}
+
+function startInlineVideo(card, id) {
+  const p = posts.find(x => x.id === id);
+  if (!p) return;
+  const parsedVid = parseVideoUrl(p.videoUrl);
+  if (!parsedVid) {
+    openModal(id);
+    return;
+  }
+  recordPostView(id);
+  if (isAdmin()) renderManageViewsOnly();
+
+  // Pause any other playing card so only one video plays at a time
+  document.querySelectorAll(".perf-card.is-playing").forEach(other => {
+    if (other !== card) {
+      renderArchive();
+    }
+  });
+
+  let mediaHtml = "";
+  if (parsedVid.kind === "youtube" || parsedVid.kind === "vimeo") {
+    const sep = parsedVid.embedUrl.includes("?") ? "&" : "?";
+    const autoUrl = `${parsedVid.embedUrl}${sep}autoplay=1`;
+    mediaHtml = `<iframe class="inline-video-frame" src="${autoUrl}" title="${p.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+  } else if (parsedVid.kind === "file") {
+    mediaHtml = `<video class="inline-video-el" src="${parsedVid.src}" controls autoplay playsinline></video>`;
+  } else {
+    openModal(id);
+    return;
+  }
+
+  card.classList.add("is-playing");
+  card.innerHTML = `
+    ${mediaHtml}
+    <button type="button" class="inline-player-close" aria-label="썸네일로 돌아가기">×</button>
+  `;
+  card.querySelector(".inline-player-close")?.addEventListener("click", e => {
+    e.stopPropagation();
+    renderArchive();
+  });
 }
 
 window.addEventListener("resize", () => {
@@ -1074,10 +1126,12 @@ function resetForm() {
   editingId = null;
   uploadedImages = [];
   uploadedVideoDataUrl = "";
+  uploadedThumbDataUrl = "";
   document.getElementById("formEyebrow").innerHTML = "STUDIO &nbsp;/&nbsp; NEW POST";
   document.getElementById("formTitle").textContent = "새 게시물";
   document.getElementById("postForm").reset();
   renderUploadGallery();
+  renderThumbPicker();
   setRadio("published");
 }
 
@@ -1092,6 +1146,7 @@ function startEdit(id) {
   } else {
     uploadedImages = [];
   }
+  uploadedThumbDataUrl = p.thumb || "";
   document.getElementById("formEyebrow").innerHTML = "STUDIO &nbsp;/&nbsp; EDIT POST";
   document.getElementById("formTitle").textContent = "게시물 수정";
   document.getElementById("inputTitle").value = p.title;
@@ -1104,6 +1159,7 @@ function startEdit(id) {
   if (vu) vu.value = p.videoUrl || "";
   setRadio(p.status === "private" ? "private" : "published");
   renderUploadGallery();
+  renderThumbPicker();
   navigate("create", { keepEdit: true });
 }
 
@@ -1155,6 +1211,108 @@ function compressImageFile(file) {
 }
 
 let uploadedVideoDataUrl = "";
+let uploadedThumbDataUrl = "";
+
+function renderThumbPicker() {
+  const imgEl = document.getElementById("thumbPreviewImg");
+  const emptyEl = document.getElementById("thumbPreviewEmpty");
+  const clearBtn = document.getElementById("btnClearThumb");
+  const ytBtn = document.getElementById("btnUseYtThumb");
+  const vuVal = document.getElementById("inputVideoUrl")?.value || "";
+  const parsedVid = parseVideoUrl(vuVal);
+  const ytThumb = parsedVid?.thumbUrl || "";
+
+  if (ytBtn) ytBtn.hidden = !ytThumb;
+
+  const previewSrc = uploadedThumbDataUrl || uploadedImages[0] || ytThumb || "";
+  if (imgEl && emptyEl) {
+    if (previewSrc) {
+      imgEl.src = previewSrc;
+      imgEl.hidden = false;
+      emptyEl.hidden = true;
+    } else {
+      imgEl.src = "";
+      imgEl.hidden = true;
+      emptyEl.hidden = false;
+    }
+  }
+  if (clearBtn) clearBtn.hidden = !uploadedThumbDataUrl;
+}
+
+document.getElementById("inputThumbFile")?.addEventListener("change", async e => {
+  const f = e.target.files?.[0];
+  if (!f || !f.type.startsWith("image/")) return;
+  uploadedThumbDataUrl = await compressImageFile(f);
+  e.target.value = "";
+  renderThumbPicker();
+  showToast("썸네일 이미지를 선택했어요!");
+});
+
+document.getElementById("btnUseYtThumb")?.addEventListener("click", () => {
+  const vuVal = document.getElementById("inputVideoUrl")?.value || "";
+  const parsed = parseVideoUrl(vuVal);
+  if (parsed?.thumbUrl) {
+    uploadedThumbDataUrl = parsed.thumbUrl;
+    renderThumbPicker();
+    showToast("유튜브 기본 썸네일로 설정했어요.");
+  }
+});
+
+document.getElementById("btnClearThumb")?.addEventListener("click", () => {
+  uploadedThumbDataUrl = "";
+  renderThumbPicker();
+  showToast("썸네일 선택을 초기화했어요.");
+});
+
+document.getElementById("inputVideoUrl")?.addEventListener("input", () => {
+  renderThumbPicker();
+});
+
+function captureVideoFrame(file) {
+  return new Promise(resolve => {
+    try {
+      const url = URL.createObjectURL(file);
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.src = url;
+      const done = dataUrl => {
+        URL.revokeObjectURL(url);
+        resolve(dataUrl || "");
+      };
+      video.addEventListener("loadeddata", () => {
+        try {
+          video.currentTime = Math.min(0.5, (video.duration || 1) / 4);
+        } catch (err) {
+          done("");
+        }
+      }, { once: true });
+      video.addEventListener("seeked", () => {
+        try {
+          const canvas = document.createElement("canvas");
+          const MAX = 920;
+          let w = video.videoWidth || 640;
+          let h = video.videoHeight || 360;
+          if (w > MAX || h > MAX) {
+            if (w >= h) { h = Math.round(h * (MAX / w)); w = MAX; }
+            else { w = Math.round(w * (MAX / h)); h = MAX; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(video, 0, 0, w, h);
+          done(canvas.toDataURL("image/jpeg", 0.78));
+        } catch (err) {
+          done("");
+        }
+      }, { once: true });
+      video.addEventListener("error", () => done(""), { once: true });
+      setTimeout(() => done(""), 3500);
+    } catch (err) {
+      resolve("");
+    }
+  });
+}
 
 function parseVideoUrl(raw) {
   const url = String(raw || "").trim();
@@ -1218,6 +1376,11 @@ async function handleFiles(fileList) {
       uploadedVideoDataUrl = await readVideoFileAsDataUrl(vf);
       const typeSel = document.getElementById("inputType");
       if (typeSel) typeSel.value = "video";
+      if (!uploadedThumbDataUrl) {
+        const frame = await captureVideoFrame(vf);
+        if (frame) uploadedThumbDataUrl = frame;
+      }
+      renderThumbPicker();
       showToast(`영상 '${vf.name}'을(를) 첨부했어요!`);
     }
   }
@@ -1262,8 +1425,8 @@ function submitPost(statusOverride) {
   const rawVideoUrl = (document.getElementById("inputVideoUrl")?.value || "").trim();
   const finalVideoUrl = rawVideoUrl || uploadedVideoDataUrl || "";
   const parsedVid = parseVideoUrl(finalVideoUrl);
-  const autoThumb = (!uploadedImages.length && parsedVid?.thumbUrl) ? parsedVid.thumbUrl : "";
-  const cover = uploadedImages[0] || autoThumb || "";
+  const autoThumb = parsedVid?.thumbUrl || "";
+  const cover = uploadedThumbDataUrl || uploadedImages[0] || autoThumb || "";
 
   if (editingId) {
     const target = posts.find(p => p.id === editingId);
@@ -1293,8 +1456,10 @@ function submitPost(statusOverride) {
   }
 
   uploadedVideoDataUrl = "";
+  uploadedThumbDataUrl = "";
   const vuInput = document.getElementById("inputVideoUrl");
   if (vuInput) vuInput.value = "";
+  renderThumbPicker();
   savePosts();
   navigate("manage");
 }
