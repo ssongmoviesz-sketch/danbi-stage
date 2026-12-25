@@ -1075,7 +1075,22 @@ const STAGE_ARTIST_PHOTOS = [
 const artistsStage = document.getElementById("artistsStage");
 const artistsWrap = document.getElementById("artistsStrip");
 const artistsCounter = document.getElementById("artistsCounter");
-let artistActiveIdx = 0;
+function pickRandomInitialArtistIdx() {
+  const total = STAGE_ARTIST_PHOTOS.length;
+  if (total <= 1) return 0;
+  let last = -1;
+  try {
+    const saved = localStorage.getItem("danbi_last_first_artist");
+    if (saved !== null) last = Number(saved);
+  } catch {}
+  let next = Math.floor(Math.random() * total);
+  if (next === last) next = (next + 1 + Math.floor(Math.random() * (total - 1))) % total;
+  try {
+    localStorage.setItem("danbi_last_first_artist", String(next));
+  } catch {}
+  return next;
+}
+let artistActiveIdx = pickRandomInitialArtistIdx();
 
 function mod(n, m) {
   return ((n % m) + m) % m;
