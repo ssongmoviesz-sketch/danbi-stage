@@ -1060,7 +1060,7 @@ function renderLineup(targetId) {
 const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-minsu-v3.jpg", alt: "민수", name: "민수", team: "DANBI" },
   { src: "assets/artist-mingyu-v2.jpg", alt: "민규", name: "민규", team: "DANBI" },
-  { src: "assets/artist-seungyeop-v2.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" },
+  { src: "assets/artist-seungyeop-v3.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-ost-6-v3.jpg", alt: "타지", name: "타지", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-ost-9-hq.jpg", alt: "정온달", name: "정온달", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-sumin-v2.jpg", alt: "수민", name: "수민", team: "DANBI" },
