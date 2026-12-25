@@ -3582,11 +3582,12 @@ button.artist-circle:hover {
 }
 
 .lp-hint {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 15.5px;
   font-weight: 600;
-  color: rgba(186, 230, 253, 0.82);
+  line-height: 1.45;
+  color: rgba(186, 230, 253, 0.9);
   letter-spacing: -0.01em;
 }
 
@@ -3740,7 +3741,7 @@ button.artist-circle:hover {
     letter-spacing: 0.16em;
   }
   .lp-hint {
-    font-size: 11px;
-    margin-top: 8px;
+    font-size: 13.5px;
+    margin-top: 10px;
   }
 }
