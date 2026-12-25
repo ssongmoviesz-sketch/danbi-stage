@@ -1058,7 +1058,7 @@ function renderLineup(targetId) {
 
 /* Dynamic 12-Artist Spotlight Carousel (center trio rotates as you swipe/drag) */
 const STAGE_ARTIST_PHOTOS = [
-  { src: "assets/artist-rnr-1-hq.jpg", alt: "민수", name: "민수", team: "DANBI" },
+  { src: "assets/artist-minsu-v2.jpg", alt: "민수", name: "민수", team: "DANBI" },
   { src: "assets/artist-mingyu-v2.jpg", alt: "민규", name: "민규", team: "DANBI" },
   { src: "assets/artist-ost-4-hq.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-ost-6-v3.jpg", alt: "타지", name: "타지", team: "ONEMUSICSTUDIO" },
