@@ -1060,7 +1060,7 @@ function renderLineup(targetId) {
 const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-minsu-v3.jpg", alt: "민수", name: "민수", team: "DANBI" },
   { src: "assets/artist-mingyu-v2.jpg", alt: "민규", name: "민규", team: "DANBI" },
-  { src: "assets/artist-seungyeop-v3.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" },
+  { src: "assets/artist-seungju-v2.jpg", alt: "승주", name: "승주", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-taji-v4.jpg", alt: "타지", name: "타지", team: "ONEMUSICSTUDIO", role: "부원장" },
   { src: "assets/artist-jeongondal-v3.jpg", alt: "정온달", name: "정온달", team: "ONEMUSICSTUDIO", role: "원장" },
   { src: "assets/artist-sumin-v2.jpg", alt: "수민", name: "수민", team: "DANBI" },
@@ -1069,7 +1069,7 @@ const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-yunseong-v2.jpg", alt: "윤성", name: "윤성", team: "DANBI" },
   { src: "assets/artist-eunjeong-v2.jpg", alt: "은정", name: "은정", team: "DANBI", role: "대표" },
   { src: "assets/artist-donggeon-v2.jpg", alt: "동건", name: "동건", team: "DANBI" },
-  { src: "assets/artist-seungju-v2.jpg", alt: "승주", name: "승주", team: "ONEMUSICSTUDIO" }
+  { src: "assets/artist-seungyeop-v3.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" }
 ];
 
 const artistsStage = document.getElementById("artistsStage");
