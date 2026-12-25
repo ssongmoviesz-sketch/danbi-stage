@@ -1069,7 +1069,7 @@ const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-ost-13-hq.jpg", alt: "윤성", name: "윤성", team: "DANBI" },
   { src: "assets/artist-eunjeong-v2.jpg", alt: "은정", name: "은정", team: "DANBI", role: "대표" },
   { src: "assets/artist-rnr-2-hq.jpg", alt: "동건", name: "동건", team: "DANBI" },
-  { src: "assets/artist-seungju-v1.jpg", alt: "승주", name: "승주", team: "ONEMUSICSTUDIO" }
+  { src: "assets/artist-seungju-v2.jpg", alt: "승주", name: "승주", team: "ONEMUSICSTUDIO" }
 ];
 
 const artistsStage = document.getElementById("artistsStage");
