@@ -1063,7 +1063,7 @@ const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-seungyeop-v2.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-ost-6-v3.jpg", alt: "타지", name: "타지", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-ost-9-hq.jpg", alt: "정온달", name: "정온달", team: "ONEMUSICSTUDIO" },
-  { src: "assets/artist-ost-10-hq.jpg", alt: "수민", name: "수민", team: "DANBI" },
+  { src: "assets/artist-sumin-v2.jpg", alt: "수민", name: "수민", team: "DANBI" },
   { src: "assets/artist-ost-11-hq.jpg", alt: "수환", name: "수환", team: "ONEMUSICSTUDIO" },
   { src: "assets/artist-daesik-v2.jpg", alt: "대식", name: "대식", team: "DANBI" },
   { src: "assets/artist-yunseong-v2.jpg", alt: "윤성", name: "윤성", team: "DANBI" },
