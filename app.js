@@ -3,9 +3,8 @@ const PHOTO_ICON_SVG = (size = 14) => `<svg class="photo-icon-svg" width="${size
 const STORAGE_KEY = "danbi_stage_posts_v4";
 const SUPABASE_URL = "https://ebjoysuktdjevqepgzlf.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QP2SBLuFrPuJre2j0owDTA_mcW7HhZ5";
-const ADMIN_SESSION_KEY = "danbi_stage_admin_v1";
-const ADMIN_ID_HASH = "b26a527916592638059ff8baaa8267f948c56710e2cf507279867093b19ed4f8";
-const ADMIN_PW_HASH = "c28b39301e7e776610caa863459bf05c4fc9890471d9c77ad061253930dc36ff";
+const ADMIN_EMAIL = "ssongmovie.sz@gmail.com";
+const ADMIN_AUTH_STORAGE_KEY = "danbi_stage_admin_auth_v1";
 let pendingAdminView = null;
 
 const DEFAULT_POSTS = [
@@ -185,11 +184,74 @@ function savePosts() {
   } catch (e) {}
 }
 
+/* Supabase Auth (JWT) session helpers — admin only, no external SDK */
+function loadAuthSession() {
+  try {
+    const raw = localStorage.getItem(ADMIN_AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (s && typeof s.access_token === "string" && s.access_token && s.user && s.user.email === ADMIN_EMAIL) return s;
+  } catch (e) {}
+  return null;
+}
+
+function saveAuthSession(session) {
+  try { localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, JSON.stringify(session)); } catch (e) {}
+}
+
+function clearAuthSession() {
+  try { localStorage.removeItem(ADMIN_AUTH_STORAGE_KEY); } catch (e) {}
+}
+
+function authSessionToStore(data, fallbackRefresh = "") {
+  if (!data || !data.access_token || !data.user || data.user.email !== ADMIN_EMAIL) return null;
+  const expiresAt = Number(data.expires_at) || (Math.floor(Date.now() / 1000) + (Number(data.expires_in) || 3600));
+  return {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || fallbackRefresh,
+    expires_at: expiresAt,
+    user: { email: data.user.email }
+  };
+}
+
+async function refreshAuthSession() {
+  const s = loadAuthSession();
+  if (!s || !s.refresh_token) { clearAuthSession(); return null; }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: s.refresh_token })
+    });
+    if (!res.ok) { clearAuthSession(); return null; }
+    const data = await res.json();
+    const next = authSessionToStore(data, s.refresh_token);
+    if (!next) { clearAuthSession(); return null; }
+    saveAuthSession(next);
+    return next;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function ensureFreshAuth() {
+  const s = loadAuthSession();
+  if (!s) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const exp = Number(s.expires_at) || 0;
+  if (exp && exp - now > 60) return s;
+  const refreshed = await refreshAuthSession();
+  if (!refreshed) clearAuthSession();
+  return refreshed;
+}
+
 /* Supabase cloud sync for stage_posts (phone, PC, and all visitors stay in sync) */
 function sbHeaders(extra = {}) {
+  const session = loadAuthSession();
+  const token = session && session.access_token ? session.access_token : SUPABASE_PUBLISHABLE_KEY;
   return {
     apikey: SUPABASE_PUBLISHABLE_KEY,
-    Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+    Authorization: `Bearer ${token}`,
     "Content-Type": "application/json",
     ...extra
   };
@@ -243,6 +305,8 @@ function hasCustomLocalPosts(list) {
 
 async function syncAllPostsToSupabase() {
   try {
+    await ensureFreshAuth();
+    if (!isAdmin()) return false;
     const rows = posts.map((p, idx) => postToRow(p, idx));
     const res = await fetch(`${SUPABASE_URL}/rest/v1/stage_posts?on_conflict=id`, {
       method: "POST",
@@ -257,6 +321,8 @@ async function syncAllPostsToSupabase() {
 
 async function upsertPostToSupabase(post, idx = 0) {
   try {
+    await ensureFreshAuth();
+    if (!isAdmin()) return false;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/stage_posts?on_conflict=id`, {
       method: "POST",
       headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
@@ -270,6 +336,8 @@ async function upsertPostToSupabase(post, idx = 0) {
 
 async function deletePostFromSupabase(id) {
   try {
+    await ensureFreshAuth();
+    if (!isAdmin()) return false;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/stage_posts?id=eq.${encodeURIComponent(String(id))}`, {
       method: "DELETE",
       headers: sbHeaders({ Prefer: "return=minimal" })
@@ -282,6 +350,10 @@ async function deletePostFromSupabase(id) {
 
 async function syncPostsFromSupabase() {
   try {
+    if (loadAuthSession()) {
+      await ensureFreshAuth();
+      updateAdminUI();
+    }
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/stage_posts?select=*&order=is_poster.desc,sort_order.asc,created_at.desc`,
       { headers: sbHeaders() }
@@ -313,11 +385,8 @@ function showToast(msg) {
 
 /* Admin Auth */
 function isAdmin() {
-  try {
-    return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
-  } catch (e) {
-    return false;
-  }
+  const s = loadAuthSession();
+  return !!(s && s.access_token && s.user && s.user.email === ADMIN_EMAIL);
 }
 
 function updateAdminUI() {
@@ -329,11 +398,8 @@ function updateAdminUI() {
   if (loginBtn) loginBtn.hidden = loggedIn;
 }
 
-async function sha256Hex(text) {
-  const enc = new TextEncoder().encode(text);
-  const buf = await crypto.subtle.digest("SHA-256", enc);
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
+/* Old hardcoded-password flag from before Supabase Auth — drop it if present */
+try { sessionStorage.removeItem("danbi_stage_admin_v1"); } catch (e) {}
 
 function openAdminModal(targetView = null) {
   pendingAdminView = targetView;
@@ -357,9 +423,19 @@ function closeAdminModal() {
 }
 
 document.getElementById("adminLoginBtn")?.addEventListener("click", () => openAdminModal("manage"));
-document.getElementById("adminLogoutBtn")?.addEventListener("click", () => {
-  try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
+document.getElementById("adminLogoutBtn")?.addEventListener("click", async () => {
+  const session = loadAuthSession();
+  if (session && session.access_token) {
+    try {
+      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${session.access_token}` }
+      });
+    } catch (e) {}
+  }
+  clearAuthSession();
   updateAdminUI();
+  await syncPostsFromSupabase();
   navigate("archive");
   showToast("관리자 로그아웃되었어요.");
 });
@@ -369,19 +445,42 @@ document.getElementById("adminModal")?.addEventListener("click", e => {
 });
 document.getElementById("adminLoginForm")?.addEventListener("submit", async e => {
   e.preventDefault();
-  const idVal = (document.getElementById("adminId")?.value || "").trim();
+  const emailVal = (document.getElementById("adminId")?.value || "").trim().toLowerCase();
   const pwVal = document.getElementById("adminPw")?.value || "";
   const err = document.getElementById("adminError");
-  const [idHash, pwHash] = await Promise.all([sha256Hex(idVal), sha256Hex(pwVal)]);
-  if (idHash === ADMIN_ID_HASH && pwHash === ADMIN_PW_HASH) {
-    try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (e) {}
+  const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+  if (err) { err.hidden = true; err.textContent = "관리자 이메일 또는 비밀번호가 맞지 않아요."; }
+  if (emailVal !== ADMIN_EMAIL) {
+    if (err) err.hidden = false;
+    return;
+  }
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: ADMIN_EMAIL, password: pwVal })
+    });
+    const data = await res.json().catch(() => null);
+    const session = res.ok ? authSessionToStore(data) : null;
+    if (!session) {
+      if (err) err.hidden = false;
+      return;
+    }
+    saveAuthSession(session);
     updateAdminUI();
     const go = pendingAdminView || "manage";
     closeAdminModal();
+    await syncPostsFromSupabase();
     navigate(go);
     showToast("관리자로 로그인되었어요.");
-  } else {
-    if (err) err.hidden = false;
+  } catch (e) {
+    if (err) {
+      err.textContent = "로그인 요청에 실패했어요. 잠시 후 다시 시도해 주세요.";
+      err.hidden = false;
+    }
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
 });
 
