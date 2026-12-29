@@ -3222,6 +3222,11 @@ button.artist-circle:hover {
   border-color: #7dd3fc;
 }
 
+.lp-medallion:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 3px;
+}
+
 .lp-medallion.active {
   border-color: #bae6fd;
   background: radial-gradient(circle at 32% 28%, #0ea5e9 0%, #0369a1 68%, #0c2b4a 100%);
@@ -3447,6 +3452,28 @@ button.artist-circle:hover {
     0 26px 50px rgba(0, 0, 0, 0.68),
     0 0 0 5px rgba(125, 211, 252, 0.26),
     0 0 42px rgba(56, 189, 248, 0.48);
+}
+
+/* 포스터로 이동할 때 중앙 카드가 도착하며 살짝 떠오름 */
+.lp-stage.is-poster-jump .lp-active-card {
+  animation: lpPosterArrive 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes lpPosterArrive {
+  0% {
+    opacity: 0.3;
+    transform: translate(-50%, -44%) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-stage.is-poster-jump .lp-active-card {
+    animation: none;
+  }
 }
 
 .lp-active-img {

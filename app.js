@@ -581,7 +581,7 @@ function renderArchive() {
 
         <div class="lp-top-chevron" aria-hidden="true">⌄</div>
 
-        <button type="button" class="lp-medallion${currentFilter === "photo" ? " active" : ""}" data-lp-filter="photo" aria-label="현장 사진만 보기">
+        <button type="button" class="lp-medallion" id="lpPosterBtn" aria-label="고정 포스터로 이동" title="고정 포스터로 이동">
           <span class="lp-medallion-inner">
             ${PHOTO_ICON_SVG(19)}
           </span>
@@ -647,19 +647,19 @@ function renderArchive() {
     </div>
   `;
 
-  // Bind quick medallion filters (tap again to return to all)
-  grid.querySelectorAll(".lp-medallion").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.lpFilter;
-      const next = currentFilter === target ? "all" : target;
-      currentFilter = next;
-      lpActiveIndex = 0;
-      document.querySelectorAll(".filter-pill").forEach(p => {
-        p.classList.toggle("active", p.dataset.filter === next);
-      });
-      renderArchive();
+  // Left medallion: filter to videos only (tap again to return to all)
+  grid.querySelector('.lp-medallion[data-lp-filter="video"]')?.addEventListener("click", () => {
+    const next = currentFilter === "video" ? "all" : "video";
+    currentFilter = next;
+    lpActiveIndex = 0;
+    document.querySelectorAll(".filter-pill").forEach(p => {
+      p.classList.toggle("active", p.dataset.filter === next);
     });
+    renderArchive();
   });
+
+  // Right photo medallion: spin the LP straight to the pinned poster post
+  document.getElementById("lpPosterBtn")?.addEventListener("click", goToPosterPost);
 
   // Side wedges select that post onto center
   grid.querySelectorAll(".lp-wedge-item").forEach(btn => {
@@ -901,6 +901,53 @@ function spinVinylPulse(dir = 1) {
     const bg = document.getElementById("lpVinylBg");
     if (bg) bg.style.transform = `translateX(-50%) rotate(${lpVinylDeg}deg)`;
   });
+}
+
+// 사진 메달리온 버튼 -> 고정 포스터(is_poster) 게시물로 LP판을 돌려 이동 (없으면 첫 게시물)
+function goToPosterPost() {
+  const hadFocus = document.activeElement?.id === "lpPosterBtn";
+
+  // 영상만 보기 필터·검색어 때문에 포스터가 가려져 있으면 전체 보기로 되돌린다
+  let all = getFilteredArchivePosts();
+  let posterIdx = all.findIndex(p => p.isPoster === true);
+  if (posterIdx < 0 && (currentFilter !== "all" || currentSearch.trim())) {
+    currentFilter = "all";
+    currentSearch = "";
+    const searchEl = document.getElementById("archiveSearch");
+    if (searchEl) searchEl.value = "";
+    document.querySelectorAll(".filter-pill").forEach(p => {
+      p.classList.toggle("active", p.dataset.filter === "all");
+    });
+    all = getFilteredArchivePosts();
+    posterIdx = all.findIndex(p => p.isPoster === true);
+  }
+  if (!all.length) return;
+
+  const total = all.length;
+  const targetIdx = posterIdx >= 0 ? posterIdx : 0;
+  const steps = mod(targetIdx - lpActiveIndex, total);
+  const prevDeg = lpVinylDeg;
+  const spin = steps === 0 ? 360 : 72 + Math.min(steps, 8) * 36;
+  lpVinylDeg += spin;
+  lpActiveIndex = targetIdx;
+  renderArchive();
+
+  // 새로 그려진 LP판을 이전 각도에서 시작해 포스터 방향으로 부드럽게 회전
+  const bg = document.getElementById("lpVinylBg");
+  if (bg) {
+    bg.style.transition = "none";
+    bg.style.transform = `translateX(-50%) rotate(${prevDeg}deg)`;
+    void bg.offsetWidth;
+    bg.style.transition = "";
+    requestAnimationFrame(() => {
+      bg.style.transform = `translateX(-50%) rotate(${lpVinylDeg}deg)`;
+    });
+  }
+  const stage = document.getElementById("lpStage");
+  if (stage) {
+    stage.classList.add("is-poster-jump");
+  }
+  if (hadFocus) document.getElementById("lpPosterBtn")?.focus({ preventScroll: true });
 }
 
 const videoPlayerModal = document.getElementById("videoPlayerModal");
