@@ -1173,6 +1173,45 @@ img {
   color: rgba(196, 216, 235, 0.78);
 }
 
+.cinema-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 18px 16px;
+}
+
+.cinema-chips[hidden] {
+  display: none;
+}
+
+.cinema-chip {
+  border: 1px solid rgba(143, 208, 245, 0.32);
+  background: rgba(143, 208, 245, 0.1);
+  color: #cfe9f8;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.cinema-chip:hover {
+  background: rgba(143, 208, 245, 0.2);
+}
+
+.cinema-chip.active {
+  background: #8fd0f5;
+  border-color: #a9dcf9;
+  color: #061224;
+}
+
 @media (max-width: 640px) {
   .cinema-backdrop {
     padding: 12px;
@@ -1191,6 +1230,20 @@ img {
 
   .cinema-title {
     font-size: 14.5px;
+  }
+
+  .cinema-chips {
+    padding: 0 14px 12px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cinema-chip {
+    flex: 0 0 auto;
+    font-size: 11.5px;
+    padding: 6px 10px;
   }
 }
 
@@ -1603,6 +1656,41 @@ img {
   font-size: 14px;
 }
 
+/* Small blue play hint on the centered artist when a video is registered */
+.artist-spot-play {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(169, 217, 246, 0.55);
+  background: rgba(10, 21, 35, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #d7efff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.artist-spot-play svg {
+  width: 8px;
+  height: 8px;
+  fill: #8fd0f5;
+  flex: 0 0 auto;
+}
+
+.artist-spot-card.is-center.has-video .artist-spot-play {
+  display: inline-flex;
+}
+
 .artists-nav {
   position: absolute;
   top: 50%;
@@ -1656,6 +1744,16 @@ img {
   }
   .artist-spot-card.is-center .artist-spot-name {
     font-size: 12px;
+  }
+  .artist-spot-play {
+    bottom: 5px;
+    padding: 2px 6px 2px 4px;
+    font-size: 8px;
+    gap: 3px;
+  }
+  .artist-spot-play svg {
+    width: 7px;
+    height: 7px;
   }
   .artists-fade {
     width: 34px;

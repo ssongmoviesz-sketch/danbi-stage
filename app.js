@@ -495,6 +495,7 @@ function renderArchive() {
   const dotsWrap = document.getElementById("archiveSwipeDots");
   const moreWrap = document.getElementById("moreBtnWrap");
   const all = getFilteredArchivePosts();
+  updateArtistVideoHints();
 
   grid.classList.remove("is-editorial-paged", "is-wall", "is-paged");
   grid.onscroll = null;
@@ -903,13 +904,50 @@ function spinVinylPulse(dir = 1) {
 }
 
 const videoPlayerModal = document.getElementById("videoPlayerModal");
+const cinemaChips = document.getElementById("cinemaChips");
+
+function hideCinemaChips() {
+  if (!cinemaChips) return;
+  cinemaChips.hidden = true;
+  cinemaChips.innerHTML = "";
+}
 
 function closeCinemaModal() {
   if (!videoPlayerModal) return;
   videoPlayerModal.hidden = true;
+  hideCinemaChips();
   const screen = document.getElementById("cinemaScreen");
   if (screen) screen.innerHTML = "";
   document.body.style.overflow = "";
+}
+
+function playArtistVideos(artistName) {
+  const vids = getArtistVideos(artistName);
+  if (!vids.length) {
+    showToast("아직 등록된 영상이 없어요.");
+    return;
+  }
+  openArtistVideoModal(vids, vids[0].id);
+}
+
+function openArtistVideoModal(vids, firstId) {
+  startInlineVideo(null, firstId, { keepChips: true });
+  if (!videoPlayerModal || videoPlayerModal.hidden) return;
+  if (!cinemaChips) return;
+  if (vids.length > 1) {
+    cinemaChips.innerHTML = vids.map(v =>
+      `<button type="button" class="cinema-chip${v.id === firstId ? " active" : ""}" data-chip-id="${escapeHtml(v.id)}">${escapeHtml(v.title)}</button>`
+    ).join("");
+    cinemaChips.hidden = false;
+    cinemaChips.querySelectorAll(".cinema-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        cinemaChips.querySelectorAll(".cinema-chip").forEach(c => c.classList.toggle("active", c === chip));
+        startInlineVideo(null, chip.dataset.chipId, { keepChips: true });
+      });
+    });
+  } else {
+    hideCinemaChips();
+  }
 }
 
 document.getElementById("cinemaClose")?.addEventListener("click", closeCinemaModal);
@@ -917,7 +955,7 @@ videoPlayerModal?.addEventListener("click", e => {
   if (e.target === videoPlayerModal) closeCinemaModal();
 });
 
-function startInlineVideo(card, id) {
+function startInlineVideo(card, id, opts = {}) {
   const p = posts.find(x => x.id === id);
   if (!p) return;
   const parsedVid = parseVideoUrl(p.videoUrl);
@@ -925,6 +963,7 @@ function startInlineVideo(card, id) {
     openModal(id);
     return;
   }
+  if (!opts.keepChips) hideCinemaChips();
   recordPostView(id);
   if (isAdmin()) renderManageViewsOnly();
 
@@ -1072,6 +1111,68 @@ const STAGE_ARTIST_PHOTOS = [
   { src: "assets/artist-seungyeop-v3.jpg", alt: "승엽", name: "승엽", team: "ONEMUSICSTUDIO" }
 ];
 
+/* Artist ↔ video dynamic matching (published video posts mentioning the artist in title/description) */
+const ARTIST_FULLNAMES = {
+  민수: ["김민수"],
+  민규: ["김민규"],
+  승주: ["안승주"],
+  타지: [],
+  정온달: [],
+  수민: ["김수민"],
+  수환: ["지수환"],
+  대식: ["김대식"],
+  윤성: ["최윤성"],
+  은정: ["진은정"],
+  동건: ["김동건"],
+  승엽: ["백승엽"]
+};
+const KOREAN_PARTICLES = "의은는이가와과도만님께서에게";
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function artistMentionedIn(text, artistName) {
+  const src = String(text || "");
+  if (!src || !artistName) return false;
+  const fullNames = ARTIST_FULLNAMES[artistName] || [];
+  for (const full of fullNames) {
+    if (full && src.includes(full)) return true;
+  }
+  // Given name (2–3 syllables): ignore matches buried inside a longer Hangul word (e.g. "타지역")
+  if (artistName.length > 2) {
+    return src.includes(artistName);
+  }
+  for (let i = 0; i < src.length; i++) {
+    if (!src.startsWith(artistName, i)) continue;
+    const before = i > 0 ? src[i - 1] : "";
+    const after = src[i + artistName.length] || "";
+    const beforeOk = !/[\uAC00-\uD7A3]/.test(before);
+    const afterOk = !after || !/[\uAC00-\uD7A3]/.test(after) || KOREAN_PARTICLES.includes(after);
+    if (beforeOk && afterOk) return true;
+  }
+  return false;
+}
+
+function isPlayableVideoPost(p) {
+  if (!p || p.status !== "published" || p.type !== "video") return false;
+  const parsed = parseVideoUrl(p.videoUrl);
+  return !!(parsed && (parsed.kind === "youtube" || parsed.kind === "vimeo" || parsed.kind === "embed" || parsed.kind === "file"));
+}
+
+function getArtistVideos(artistName) {
+  if (!artistName) return [];
+  return posts
+    .filter(isPlayableVideoPost)
+    .filter(p => artistMentionedIn(p.title, artistName) || artistMentionedIn(p.desc, artistName))
+    .sort((a, b) => {
+      const da = a.date || "";
+      const db = b.date || "";
+      if (da !== db) return db.localeCompare(da);
+      return (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+    });
+}
+
 const artistsStage = document.getElementById("artistsStage");
 const artistsWrap = document.getElementById("artistsStrip");
 const artistsCounter = document.getElementById("artistsCounter");
@@ -1099,10 +1200,11 @@ function mod(n, m) {
 function initArtistsCarousel() {
   if (!artistsStage) return;
   artistsStage.innerHTML = STAGE_ARTIST_PHOTOS.map((a, i) => `
-    <button type="button" class="artist-spot-card" data-spot-idx="${i}" aria-label="${a.alt} 가운데로 보기">
+    <button type="button" class="artist-spot-card" data-spot-idx="${i}" data-artist-name="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.alt)} 가운데로 보기">
       <div class="artist-spot-img-wrap">
         <img src="${a.src}" alt="${a.alt}" draggable="false" />
       </div>
+      <span class="artist-spot-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>영상 보기</span></span>
       ${(a.team || a.name) ? `
         <span class="artist-spot-meta">
           ${a.team ? `<span class="artist-spot-team">${a.team}</span>` : ""}
@@ -1117,11 +1219,25 @@ function initArtistsCarousel() {
     btn.addEventListener("click", () => {
       if (artistDidDrag) return;
       const target = Number(btn.dataset.spotIdx);
-      artistActiveIdx = target;
-      layoutArtistsCarousel();
+      if (target !== artistActiveIdx) {
+        // Side card: rotate to center first; tap again to play
+        artistActiveIdx = target;
+        layoutArtistsCarousel();
+        return;
+      }
+      playArtistVideos(STAGE_ARTIST_PHOTOS[target].name);
     });
   });
 
+  updateArtistVideoHints();
+}
+
+function updateArtistVideoHints() {
+  if (!artistsStage) return;
+  artistsStage.querySelectorAll(".artist-spot-card").forEach(card => {
+    const name = card.dataset.artistName || "";
+    card.classList.toggle("has-video", getArtistVideos(name).length > 0);
+  });
   layoutArtistsCarousel();
 }
 
@@ -1145,6 +1261,14 @@ function layoutArtistsCarousel() {
     const abs = Math.abs(diff);
 
     card.classList.toggle("is-center", abs === 0);
+    const artistName = card.dataset.artistName || "";
+    const hasVideo = card.classList.contains("has-video");
+    card.setAttribute(
+      "aria-label",
+      abs === 0
+        ? (hasVideo ? `${artistName} 영상 재생` : `${artistName} — 등록된 영상 없음`)
+        : `${artistName} 가운데로 보기`
+    );
 
     if (abs <= 3) {
       const sz = sizes[abs];
