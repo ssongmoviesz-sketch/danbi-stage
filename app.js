@@ -628,6 +628,8 @@ function renderArchive() {
   const active = all[lpActiveIndex];
   const activeMeta = getThumb(active);
   const isPosterCard = !!(active.isPoster || active.type === "poster");
+  const isVideoFrame = active.type === "video" && !isPosterCard;
+  const isYtHqThumb = isVideoFrame && isYouTubeLowResThumb(activeMeta.thumbSrc);
   const activeBadge = isPosterCard
     ? "공연 포스터"
     : (active.type === "video" ? "▶ 공연 영상" : `${PHOTO_ICON_SVG(12)}<span>현장 사진</span>`);
@@ -706,7 +708,7 @@ function renderArchive() {
 
         <!-- Center elevated selected post -->
         <article
-          class="lp-active-card${activeMeta.canInlinePlay ? " is-inline-video" : ""}${isPosterCard ? " is-poster-clean" : ""}"
+          class="lp-active-card${activeMeta.canInlinePlay ? " is-inline-video" : ""}${isPosterCard ? " is-poster-clean" : ""}${isVideoFrame ? " is-video-frame" : ""}${isYtHqThumb ? " is-yt-hq" : ""}"
           data-post-id="${active.id}"
           data-inline-play="${activeMeta.canInlinePlay ? "1" : "0"}"
           tabindex="0"
@@ -855,12 +857,15 @@ function renderArchive() {
       const next = all[lpActiveIndex];
       const nextMeta = getThumb(next);
       const isPosterNext = !!(next.isPoster || next.type === "poster");
+      const isVideoFrameNext = next.type === "video" && !isPosterNext;
       const card = grid.querySelector(".lp-active-card");
       if (card) {
         card.dataset.postId = next.id;
         card.dataset.inlinePlay = nextMeta.canInlinePlay ? "1" : "0";
         card.setAttribute("aria-label", `${next.title} 열기`);
         card.classList.toggle("is-poster-clean", isPosterNext);
+        card.classList.toggle("is-video-frame", isVideoFrameNext);
+        card.classList.toggle("is-yt-hq", isVideoFrameNext && isYouTubeLowResThumb(nextMeta.thumbSrc));
         const img = card.querySelector(".lp-active-img");
         if (img && nextMeta.thumbSrc) img.src = nextMeta.thumbSrc;
         const scrim = card.querySelector(".lp-active-scrim");
@@ -2153,6 +2158,12 @@ function captureVideoFrame(file) {
       resolve("");
     }
   });
+}
+
+// YouTube hqdefault / sddefault thumbnails are 4:3 frames with baked-in black bars
+// above and below the 16:9 video (maxresdefault is already pure 16:9).
+function isYouTubeLowResThumb(src) {
+  return /\/vi\/[^/]+\/(?:hqdefault|sddefault)\.(?:jpe?g|webp|png)(?:\?|$)/i.test(String(src || ""));
 }
 
 function parseVideoUrl(raw) {

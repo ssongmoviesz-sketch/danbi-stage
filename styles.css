@@ -3503,6 +3503,38 @@ button.artist-circle:hover {
   object-fit: contain;
 }
 
+/* Video posts: the center frame hugs the 16:9 video itself — no black bars above/below.
+   Poster cards keep .is-poster-clean and photo posts keep their natural ratio. */
+.lp-active-card.is-video-frame {
+  /* content-box so the 16:9 aspect ratio applies to the image area inside the 2px border */
+  box-sizing: content-box;
+  width: min(600px, calc(100vw - 180px));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  min-height: 0;
+  max-width: min(620px, calc(100% - 140px));
+  max-height: 420px;
+}
+
+.lp-active-card.is-video-frame .lp-active-img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  object-position: center center;
+  background: #040a14;
+}
+
+/* YouTube hqdefault / sddefault thumbnails are 4:3 with the 16:9 video centered inside
+   baked-in black bars (45px top & bottom of 360px = 12.5% each). Filling the 16:9 frame
+   with object-fit: cover crops exactly those bars. maxresdefault is already 16:9 and
+   stays object-fit: contain, so it is never zoomed or cropped. */
+.lp-active-card.is-video-frame.is-yt-hq .lp-active-img {
+  object-fit: cover;
+}
+
 .lp-active-fallback {
   width: 100%;
   height: 100%;
@@ -3829,6 +3861,47 @@ button.artist-circle:hover {
     max-width: calc(100% - 88px);
     max-height: 248px;
     background: transparent;
+  }
+  /* Video posts: 16:9 frame on phones, with compact overlay so pill, play button,
+     date and title all fit inside the shorter frame without clipping or overlap */
+  .lp-active-card.is-video-frame {
+    width: calc(100vw - 112px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-width: calc(100% - 92px);
+    max-height: none;
+  }
+  .lp-active-card.is-video-frame .lp-active-img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+  }
+  .lp-active-card.is-video-frame .lp-active-scrim {
+    padding: 8px 9px;
+  }
+  .lp-active-card.is-video-frame .lp-active-pill {
+    padding: 3px 7px;
+    gap: 3px;
+    font-size: 9.5px;
+  }
+  .lp-active-card.is-video-frame .lp-active-center-btn {
+    width: 42px;
+    height: 42px;
+    font-size: 15px;
+    top: 42%;
+  }
+  .lp-active-card.is-video-frame .lp-active-meta {
+    padding-bottom: 0;
+  }
+  .lp-active-card.is-video-frame .lp-active-date {
+    font-size: 10px;
+    line-height: 1.2;
+    margin-bottom: 1px;
+  }
+  .lp-active-card.is-video-frame .lp-active-title {
+    font-size: 12.5px;
+    line-height: 1.2;
   }
   .lp-active-center-btn {
     width: 48px;
