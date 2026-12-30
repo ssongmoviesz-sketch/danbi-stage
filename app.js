@@ -1306,12 +1306,26 @@ function isPlayableVideoPost(p) {
   return !!(parsed && (parsed.kind === "youtube" || parsed.kind === "vimeo" || parsed.kind === "embed" || parsed.kind === "file"));
 }
 
+function isSoloArtistPost(post, artistName) {
+  if (!post || !artistName) return false;
+  const title = String(post.title || "").replace(/^\s*(?:\[[^\]]*\]\s*)+/, "");
+  const sepIdx = title.indexOf(" - ");
+  if (sepIdx < 0) return false;
+  const performerPart = title.slice(0, sepIdx).trim();
+  if (!performerPart) return false;
+  if (/[·,／/]/.test(performerPart)) return false;
+  return artistMentionedIn(performerPart, artistName);
+}
+
 function getArtistVideos(artistName) {
   if (!artistName) return [];
   return posts
     .filter(isPlayableVideoPost)
     .filter(p => artistMentionedIn(p.title, artistName) || artistMentionedIn(p.desc, artistName))
     .sort((a, b) => {
+      const soloA = isSoloArtistPost(a, artistName) ? 1 : 0;
+      const soloB = isSoloArtistPost(b, artistName) ? 1 : 0;
+      if (soloA !== soloB) return soloB - soloA;
       const da = a.date || "";
       const db = b.date || "";
       if (da !== db) return db.localeCompare(da);
