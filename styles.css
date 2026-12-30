@@ -3947,3 +3947,21 @@ button.artist-circle:hover {
     padding: 0;
   }
 }
+
+/* Narrow phones (≤380px): keep the play button clear of a 2-line title
+   inside the shorter 16:9 video frame */
+@media (max-width: 380px) {
+  .lp-active-card.is-video-frame .lp-active-center-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 14px;
+    top: 38%;
+  }
+  .lp-active-card.is-video-frame .lp-active-date {
+    font-size: 9.5px;
+  }
+  .lp-active-card.is-video-frame .lp-active-title {
+    font-size: 12px;
+    line-height: 1.18;
+  }
+}
